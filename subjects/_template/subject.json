@@ -1,0 +1,54 @@
+{
+ "id": "vp",
+ "name": "Име на предметот",
+ "color": "#D4537E",
+ "order": 10,
+ "math": true,
+ "exam": {
+  "n": "испит",
+  "d": "испитот"
+ },
+ "sections": [
+  "Прв дел",
+  "Втор дел"
+ ],
+ "test": {
+  "n": 5,
+  "min": 120,
+  "paper": true
+ },
+ "blueprints": [
+  {
+   "id": "ispit",
+   "name": "Испит",
+   "min": 120,
+   "final": true,
+   "slots": [
+    {
+     "name": "Група 1",
+     "sections": [
+      0
+     ],
+     "n": 1
+    },
+    {
+     "name": "Група 2",
+     "sections": [
+      1
+     ],
+     "n": 1
+    }
+   ]
+  }
+ ],
+ "exams": [
+  {
+   "id": "primer",
+   "name": "Испит (пример)",
+   "min": 120,
+   "list": [
+    1
+   ]
+  }
+ ]
+}

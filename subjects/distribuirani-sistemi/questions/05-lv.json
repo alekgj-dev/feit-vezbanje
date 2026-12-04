@@ -1,0 +1,203 @@
+[
+ {
+  "n": 1101,
+  "s": 14,
+  "t": "ЛВ1 зад.1 — Анализа на UDP скриптата со загуба",
+  "q": "Се стартува серверот од скриптата `aud_1_1_udp_klient_server_so_problemi.py`, па неколку пати клиентот. Анализирај го кодот: како се бира улогата, што прави серверот, како клиентот чека и колку пати најмногу праќа пред да се откаже?",
+  "h": {
+   "type": "Анализа на код (UDP)",
+   "ref": "[LV1, слајд 1–2*]; = AV2 зад.2",
+   "f": "Следи го `delay`: 0.1 → 0.2 → … и условот `delay > 2.0`."
+  },
+  "k": [
+   "улога со `sys.argv[1]` (`server [interface]` / `client <host>`), инаку `sys.exit(2)`",
+   "серверот одговара со веројатност 1/2, инаку „Pretending to drop packet“",
+   "клиент: `connect`, `send`, `settimeout(delay)`, `recv`",
+   "тајмаути 0.1+0.2+0.4+0.8+1.6 = 3.1 s, најмногу 5 праќања",
+   "веројатност за `RuntimeError` = $(1/2)^5 = 1/32$",
+   "`print(sys.stderr, ...)` не печати на stderr"
+  ],
+  "a": "1. **Улога:** `python skripta.py server [<interface>]` или `python skripta.py client <host>`; со други аргументи печати упатство и `sys.exit(2)`. `interface = ''` значи сите интерфејси.\n2. **Сервер:** `bind((interface, 1060))`, во бесконечна јамка `recvfrom(MAX)`. Со `random.randint(0, 1)` (веројатност 1/2) одговара `'Your data was %d bytes' % len(data)`, инаку печати „Pretending to drop packet from …“ и не одговара.\n3. **Клиент:** `s.connect((hostname, PORT))` ја запишува адресата на серверот, па `getsockname()` веќе има порта. Јамка: `send` → `settimeout(delay)` → `recv`.\n   - при `socket.timeout`: `delay *= 2`, а ако `delay > 2.0` → `RuntimeError('I think the server is down...')`;\n   - `else: break` (само при успешен `recv`).\n4. **Број на обиди:** чекања 0.1, 0.2, 0.4, 0.8, 1.6 (вкупно 3.1 s), значи најмногу **5** праќања. По петтиот тајмаут `delay = 3.2 > 2.0`.\n5. **Однесување при повеќе стартувања:** најчесто одговор по 1–2 обиди, ретко грешка со веројатност $(1/2)^5 = 1/32 \\approx 3\\%$.\n\n> **Честа грешка:** `print(sys.stderr, 'usage: ...')` го печати **објектот** на потокот на stdout (проверено: `<_io.TextIOWrapper name='<stderr>' ...> usage: ...`). Правилно е `print('usage: ...', file=sys.stderr)`.",
+  "full": "**Проверено:** `code/LV/test_lv1.py` (6 клиенти: 5 со 1 обид, 1 со 2 обиди).\n\n### Дополнителни задачи\n- Пресметај ја веројатноста клиентот да успее од прв обид (1/2) и најмногу во 3 обиди (\\$1 - 1/8\\$)."
+ },
+ {
+  "n": 1102,
+  "s": 14,
+  "t": "ЛВ1 зад.2 — Зошто се користи connect кај UDP?",
+  "q": "Зошто се користи `connect` кај UDP конекција, кога UDP нема конекција?",
+  "h": {
+   "type": "Концепт (UDP)",
+   "ref": "[LV1, слајд 2*]; [P1_03b_Soketi_Python, слајд 3 (печ. „2-3“)]",
+   "f": "`connect` кај UDP не праќа ништо преку мрежата."
+  },
+  "k": [
+   "не праќа пакет и нема handshake, само локално ја запишува одредишната адреса",
+   "потоа може `send`/`recv` наместо `sendto`/`recvfrom`",
+   "ОС ги филтрира датаграмите: се прима само од таа адреса",
+   "ОС веднаш доделува локална порта (`getsockname`)"
+  ],
+  "a": "1. UDP е без конекција. `connect` **не праќа ништо** преку мрежата, туку само локално ја запишува стандардната одредишна адреса `(hostname, PORT)` во сокетот [P1_03b, слајд 3 (печ. „2-3“)].\n2. Затоа понатаму може да се користат `s.send(...)` / `s.recv(MAX)` наместо `sendto(..., addr)` / `recvfrom(MAX)`.\n3. ОС **ги филтрира** дојдовните датаграми: сокетот прима само од адресата на која е „поврзан“. Одговор од трет хост се отфрла (проверено со тест: пораката од B не стигна до сокет поврзан со A) `[Надвор од материјалите, потврдено со извршување]`.\n4. По `connect` ОС доделува локална порта, па `getsockname()` ја печати („Client socket name is: …“)."
+ },
+ {
+  "n": 1103,
+  "s": 14,
+  "t": "ЛВ1 зад.3 — За што служи settimeout?",
+  "q": "За што служи `settimeout`? Што се случува без него кај UDP клиентот?",
+  "h": {
+   "type": "Концепт (сокети)",
+   "ref": "[LV1, слајд 2*]; [P1_03b_Soketi_Python, слајд 22*]",
+   "f": "Ограничување на чекањето на блокирачки повик."
+  },
+  "k": [
+   "ограничува колку `recv`/`recvfrom`/`accept`/`connect` ќе блокираат",
+   "по истекот → исклучок `socket.timeout` (= `TimeoutError`)",
+   "без timeout UDP клиентот чека засекогаш ако пакетот се изгуби",
+   "се користи за повторно праќање + откривање паднат сервер",
+   "`settimeout(None)` блокирачки, `0` неблокирачки; `setdefaulttimeout`"
+  ],
+  "a": "- `s.settimeout(seconds)` го ограничува времето колку блокирачките операции (`recv`, `recvfrom`, `accept`, `connect`) чекаат. Ако нема податоци за тоа време, се фрла `socket.timeout` (во Python ≥ 3.10 тоа е `TimeoutError`).\n- UDP **не гарантира испорака**. Без тајмаут, ако се изгуби барањето или одговорот, клиентот би чекал **засекогаш**.\n- Во скриптата служи за **повторно праќање** со експоненцијално зголемување на чекањето (`delay *= 2`) и за откривање на „паднат“ сервер (`delay > 2.0`).\n- Слајд: „Can set a timeout on an existing socket s: `s.settimeout(seconds)`“ и „`socket.setdefaulttimeout(seconds)`, argument is float # of seconds or None (no timeout)“ [P1_03b, слајд 22*].\n> **Честа грешка:** `except socket.timeout` по `from socket import *` фрла `TypeError` (види 2026 `aud1_2.py`)."
+ },
+ {
+  "n": 1104,
+  "s": 14,
+  "t": "ЛВ1 зад.4 — Клиент и сервер во посебни датотеки",
+  "q": "Да се измени скриптата така што клиентот и серверот ќе се стартуваат од различни датотеки, а притоа во повикувањето на скриптата нема да се наведува како аргумент на позиција 1 за кого станува збор.",
+  "h": {
+   "type": "Рефакторирање (UDP)",
+   "ref": "[LV1, слајд 2*]; шаблон со посебни фајлови: 2026 `aud3.py` + `aud3_client.py`",
+   "f": "Серверскиот блок → `lv1_server.py`, клиентскиот → `lv1_client.py`; индексите на `sys.argv` се поместуваат за 1."
+  },
+  "k": [
+   "две датотеки, без `if sys.argv[1] == ...`",
+   "`interface = sys.argv[1] if len(sys.argv) > 1 else ...` (индекс 1, не 2)",
+   "клиентот: `hostname` од `sys.argv[1]` со стандардна вредност",
+   "исти `MAX` и `PORT` во двата фајла",
+   "`except timeout:` со `from socket import *`"
+  ],
+  "a": "### `lv1_server.py`\n```python\n# LV1 Zad.4 - UDP server vo POSEBNA datoteka (bez argument 'server' na pozicija 1).\n# Ista logika kako aud_1_1_udp_klient_server_so_problemi.py (AV2 zad.2 / 2026 aud1_2.py):\n# so verojatnost 1/2 serverot \"go ispushta\" paketot.\n# Upotreba: python lv1_server.py [interface] [porta]\nfrom socket import *\nimport sys, random\n\ns = socket(AF_INET, SOCK_DGRAM)   # udp socket\nMAX = 65535\ninterface = sys.argv[1] if len(sys.argv) > 1 else '127.0.0.1'\nPORT = int(sys.argv[2]) if len(sys.argv) > 2 else 1060\n\ns.bind((interface, PORT))\nprint('Listening at', s.getsockname())\nwhile True:\n    data, address = s.recvfrom(MAX)\n    if random.randint(0, 1):\n        print('The client at', address, 'says:', repr(data))\n        s.sendto(f'Your data was {len(data)} bytes'.encode(), address)\n    else:\n        print('Pretending to drop packet from:', address)\n```\n\n### `lv1_client.py`\n```python\n# LV1 Zad.4 - UDP klient vo POSEBNA datoteka (bez argument 'client' na pozicija 1).\n# Upotreba: python lv1_client.py [host] [porta]\nfrom socket import *\nimport sys\n\ns = socket(AF_INET, SOCK_DGRAM)\nMAX = 65535\nhostname = sys.argv[1] if len(sys.argv) > 1 else '127.0.0.1'\nPORT = int(sys.argv[2]) if len(sys.argv) > 2 else 1060\n\ns.connect((hostname, PORT))       # UDP connect: samo ja zapishuva adresata na serverot\nprint('Client socket name is:', s.getsockname())\ndelay = 0.1\nwhile True:\n    s.send('This is another message'.encode())\n    print('Waiting up to', delay, 'seconds for the server to reply.')\n    s.settimeout(delay)\n    try:\n        data = s.recv(MAX)\n    except timeout:               # so 'from socket import *' -> timeout (NE socket.timeout)\n        delay *= 2                # eksponencijalno zgolemuvanje na chekanjeto\n        if delay > 2.0:\n            raise RuntimeError('I think the server is down...')\n    else:\n        break\nprint('The server says', repr(data))\n```\n\nСтартување: `python lv1_server.py` и `python lv1_client.py 127.0.0.1` во два терминали.",
+  "full": "**Тестирано:** `code/LV/test_lv1.py`. 6 стартувања на клиентот, сите добија „Your data was 23 bytes“ (по 1–2 обиди), а серверот печати „Pretending to drop packet“."
+ },
+ {
+  "n": 1105,
+  "s": 14,
+  "t": "ЛВ1 зад.5 — UDP калкулатор: tobits / tobytes / length",
+  "q": "Да се измени кодот од UDP комуникацијата клиент-сервер, така што клиентот да може да побара од серверот три различни пресметки: ако клиентот наведе `tobits` и цел број, серверот да му врати пресметка на тој цел број во бити; ако наведе `tobytes` и цел број, пресметка на тој цел број во бајти; ако наведе `length` и реченица, серверот да му ја врати пресметката на реченицата во бајти.",
+  "h": {
+   "type": "UDP протокол команда + аргумент",
+   "ref": "[LV1, слајд 2*]; гранење по команда: 2026 `aud3.py`, `aud4.py`",
+   "f": "Протокол `komanda|argument`; на серверот `split('|', 1)` и `if/elif` по команда."
+  },
+  "k": [
+   "текстуален протокол `komanda|argument`",
+   "`split('|', 1)` (реченицата смее да има `|`)",
+   "`tobits n` = 8n, `tobytes n` = n/8 (наведено толкување)",
+   "`length` = `len(recenica.encode())` во **бајти**",
+   "грешка за неброј (`int` во `try/except ValueError`) и непозната команда",
+   "клиентот го задржува `settimeout` + backoff"
+  ],
+  "a": "**Толкување** (текстот е двосмислен, па се наведува): `tobits n` = n бајти изразени во бити ($8n$), `tobytes n` = n бити изразени во бајти ($n/8$). Друго можно толкување е колку бити зафаќа бројот (`n.bit_length()`) `[Надвор од материјалите]`.\n\n### `lv1_kalk_server.py`\n```python\n# LV1 Zad.5 - UDP server \"kalkulator\": tobits / tobytes / length.\n# Protokol (klient -> server): komanda|argument   (split('|', 1) -> recenicata smee da ima '|')\n# Odgovor (server -> klient):  OK|<rezultat>  ili  Greska|<opis>\n# Tolkuvanje: tobits n  = n bajti izrazeni vo biti (n*8)\n#             tobytes n = n biti izrazeni vo bajti (n/8)\n#             length r  = dolzhina na recenicata VO BAJTI = len(r.encode()) (kirilica = 2 B po bukva)\n# Upotreba: python lv1_kalk_server.py [porta]\nfrom socket import *\nimport sys\n\ns = socket(AF_INET, SOCK_DGRAM)\nMAX = 65535\nPORT = int(sys.argv[1]) if len(sys.argv) > 1 else 1061\n\ndef presmetaj(komanda, arg):\n    if komanda == 'tobits' or komanda == 'tobytes':\n        try:\n            n = int(arg)\n        except ValueError:\n            return 'Greska|Za ' + komanda + ' treba cel broj.'\n        if komanda == 'tobits':\n            return f'OK|{n} bajti = {n * 8} biti'\n        return f'OK|{n} biti = {n / 8} bajti'\n    elif komanda == 'length':\n        return f'OK|Recenicata ima {len(arg.encode())} bajti ({len(arg)} znaci)'\n    else:\n        return 'Greska|Nepoznata komanda (tobits/tobytes/length).'\n\ns.bind(('127.0.0.1', PORT))\nprint('Listening at', s.getsockname())\nwhile True:\n    data, address = s.recvfrom(MAX)\n    poraka = data.decode().split('|', 1)\n    if len(poraka) != 2:\n        odgovor = 'Greska|Format: komanda|argument'\n    else:\n        odgovor = presmetaj(poraka[0], poraka[1])\n    print(address, data.decode(), '->', odgovor)\n    s.sendto(odgovor.encode(), address)\n```\n\n### `lv1_kalk_client.py`\n```python\n# LV1 Zad.5 - UDP klient za kalkulatorot. Go zadrzhuva settimeout + delay *= 2 od zad.1.\n# Upotreba: python lv1_kalk_client.py [porta]\nfrom socket import *\nimport sys\n\ns = socket(AF_INET, SOCK_DGRAM)\nMAX = 65535\nPORT = int(sys.argv[1]) if len(sys.argv) > 1 else 1061\ns.connect(('127.0.0.1', PORT))\n\nwhile True:\n    komanda = input('Komanda (tobits / tobytes / length / kraj): ').strip()\n    if komanda == 'kraj':\n        break\n    arg = input('Argument (cel broj ili recenica): ')\n    delay = 0.1\n    while True:\n        s.send((komanda + '|' + arg).encode())\n        s.settimeout(delay)\n        try:\n            data = s.recv(MAX)\n        except timeout:\n            delay *= 2\n            if delay > 2.0:\n                raise RuntimeError('I think the server is down...')\n        else:\n            break\n    odgovor = data.decode().split('|', 1)\n    print(('Rezultat: ' if odgovor[0] == 'OK' else 'Greska: ') + odgovor[1])\n```\n\n> **Честа грешка:** `len(recenica)` враќа **знаци**. „Здраво svet“ има 11 знаци, а **17 бајти** (6 кирилски × 2 + 5).",
+  "full": "**Тестирано:** `test_lv1.py`: `tobits 1000` → 8000 бити, `tobytes 1000` → 125.0 бајти, `length Здраво svet` → 17 бајти (11 знаци), `length a|b c` → 5 бајти, `tobits abc` → грешка, `koren 9` → непозната команда."
+ },
+ {
+  "n": 1106,
+  "s": 14,
+  "t": "ЛВ2 зад.1 — Класа Korisnik со речник на разговори",
+  "q": "Да се напише скрипта за чување на податоци за корисници (име, презиме, корисничко име, лозинка). За секој корисник се чува и листа од разговори со други корисници, во речник каде клуч е корисничкото име на соговорникот. Да се додадат функции во класата за додавање нов разговор и додавање порака во постоечки разговор (`dodajRazgovor`, `dodajPoraka`, `zemiPoraki`). На крај да се дополни со код за тестирање.",
+  "h": {
+   "type": "Python класи и речници",
+   "ref": "[LV2, слајд 1*]; [AV1, слајд 53*]; `dodajPoraka` во 2026 `aud2.py` L14-19",
+   "f": "`self.razgovori = {}` → `{\"korime\": [\"poraka1\", ...]}`."
+  },
+  "k": [
+   "`__init__(self, ime, prezime, korime, lozinka)` со повеќекратно доделување",
+   "`self.razgovori = {}` (клуч = корисничко име)",
+   "`dodajRazgovor` не брише постоечки разговор",
+   "`dodajPoraka` додава (и креира ако нема) со `+= [poraka]`",
+   "`zemiPoraki` со `.get(korisnik, [])`",
+   "тест-код (под `if __name__ == '__main__':`)"
+  ],
+  "a": "### `lv2_korisnik.py`\n```python\n# LV2 Zad.1 - klasa Korisnik so rechnik na razgovori.\n# razgovori = {\"korime_na_sogovornik\": [\"poraka1\", \"poraka2\", ...], ...}  (kluch = korisnichko ime)\n\nclass Korisnik():\n    def __init__(self, ime, prezime, korime, lozinka):\n        self.ime, self.prezime, self.korime, self.lozinka = ime, prezime, korime, lozinka\n        self.razgovori = {}\n\n    def dodajRazgovor(self, korisnik):\n        # nov (prazen) razgovor so korisnik; ako veke postoi, ne go brishe\n        if korisnik in self.razgovori:\n            return False\n        self.razgovori[korisnik] = []\n        return True\n\n    def dodajPoraka(self, poraka, korisnik):\n        # poraka vo postoechki razgovor; ako go nema, prvo se kreira (kako dodajPoraka vo 2026 aud2.py)\n        if korisnik not in self.razgovori:\n            self.dodajRazgovor(korisnik)\n        self.razgovori[korisnik] += [poraka]\n\n    def zemiPoraki(self, korisnik):\n        return self.razgovori.get(korisnik, [])\n\n    def __str__(self):\n        return f'{self.ime} {self.prezime} ({self.korime}), razgovori so: {list(self.razgovori.keys())}'\n\n\n# kod za testiranje (se izvrshuva samo koga skriptata se startuva direktno, ne pri import)\nif __name__ == '__main__':\n    ana = Korisnik('Ana', 'Petrova', 'ana', 'lozinka1')\n    bojan = Korisnik('Bojan', 'Ristov', 'bojan', 'lozinka2')\n\n    print(ana.dodajRazgovor('bojan'))      # True  - nov razgovor\n    print(ana.dodajRazgovor('bojan'))      # False - veke postoi\n    ana.dodajPoraka('Zdravo Bojan!', 'bojan')\n    ana.dodajPoraka('Kako si?', 'bojan')\n    bojan.dodajPoraka('Zdravo Bojan!', 'ana')   # razgovorot se kreira avtomatski\n    ana.dodajPoraka('Cao Vesna', 'vesna')\n\n    print(ana.zemiPoraki('bojan'))         # ['Zdravo Bojan!', 'Kako si?']\n    print(bojan.zemiPoraki('ana'))         # ['Zdravo Bojan!']\n    print(ana.zemiPoraki('nepoznat'))      # []\n    print(ana)\n    assert ana.zemiPoraki('bojan') == ['Zdravo Bojan!', 'Kako si?']\n    assert sorted(ana.razgovori) == ['bojan', 'vesna']\n    print('Testovite pominaa.')\n```\n\n- `if __name__ == '__main__':` овозможува истата класа да се `import`-ира во серверот (зад.2) без да се изврши тестот.\n> **Честа грешка:** заборавен `self` како прв аргумент, или мешање на `self.Razgovori` (скелетот) и `self.razgovori`.",
+  "full": "**Тестирано:** `test_lv2.py` (излез: `True`, `False`, `['Zdravo Bojan!', 'Kako si?']`, `['Zdravo Bojan!']`, `[]`, „Testovite pominaa.“)."
+ },
+ {
+  "n": 1107,
+  "s": 14,
+  "t": "ЛВ2 зад.2 — TCP апликација: повеќе клиенти, серверот препраќа",
+  "q": "Да се напише мрежна апликација за едноставна комуникација помеѓу повеќе клиенти со користење на TCP сокети. Да се искористи класата `Korisnik` за чување на информации за корисниците и разменетите пораки. Секој клиент се поврзува со серверот и му испраќа корисничко име. Потоа кај клиентот од тастатура се внесува корисничко име и порака, клиентот ја испраќа пораката до серверот, а тој ја препраќа до соодветниот корисник.",
+  "h": {
+   "type": "Централизиран TCP chat",
+   "ref": "[LV2, слајд 1*]; AV4 = 2026 `aud3.py` + `aud3_client.py`",
+   "f": "AV4 шаблон + `korisnici` (Korisnik) и `soketi` (сокет) + `dodajPoraka` кај двајцата."
+  },
+  "k": [
+   "`from lv2_korisnik import Korisnik`",
+   "два речника: `korisnici` (историја) и `soketi` (активни врски)",
+   "регистрација под `Lock` и одбивање дупликат",
+   "препраќање + `dodajPoraka` кај испраќачот и примачот",
+   "испраќачот е корисникот на таа нишка (не поле од клиентот)",
+   "грешка за непостоечки примач; чистење при `EOFError`"
+  ],
+  "a": "### `lv2_server.py`\n```python\n# LV2 Zad.2 - TCP server: povekje klienti, serverot gi preprakja porakite.\n# Shablon: AV4 = 2026 aud3.py (recv_all, struct \"!i\", nishka po klient, Lock).\n# Klasata Korisnik (Zad.1) gi chuva korisnicite i razmenetite poraki.\n# Protokol (sekoja poraka = struct.pack(\"!i\", dolzina_vo_bajti) + bajti):\n#   registracija|korime          -> 'OK|...' ili 'Greska|...'\n#   porakado|dokogo|poraka       -> do primachot: 'od: poraka'; do isprakjachot greshka ako ne postoi\n#   istorija|korime              -> razgovorot so korime (od Korisnik.zemiPoraki)\n# Upotreba: python lv2_server.py [porta]\nfrom socket import *\nimport threading, struct, sys\nfrom lv2_korisnik import Korisnik\n\ns = socket(AF_INET, SOCK_STREAM)   # tcp socket\ns.setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)\nPORT = int(sys.argv[1]) if len(sys.argv) > 1 else 7777\nkorisnici = {}   # {\"korime\": Korisnik}\nsoketi = {}      # {\"korime\": sc}  - soketot na koj e povrzan korisnikot\nl = threading.Lock()\n\ndef recv_all(sc, msg_len):\n    data = b''\n    while len(data) < msg_len:\n        more = sc.recv(msg_len - len(data))\n        if not more:\n            raise EOFError(f'read {len(data)} from {msg_len}B message.')\n        data += more\n    return data\n\ndef prati(sc, msg):\n    msg = msg.encode()\n    sc.sendall(struct.pack(\"!i\", len(msg)) + msg)   # dolzhina VO BAJTI\n\ndef opsluziKlient(sc):\n    korime = None                        # koj e povrzan na ovoj soket\n    try:\n        while True:\n            dolzina = struct.unpack(\"!i\", recv_all(sc, 4))[0]\n            poraka = recv_all(sc, dolzina).decode().split('|', 2)\n            if poraka[0] == 'registracija':\n                with l:\n                    if poraka[1] in soketi:\n                        prati(sc, 'Greska|Korisnichkoto ime e zafateno.')\n                    else:\n                        korime = poraka[1]\n                        if korime not in korisnici:          # istorijata ostanuva pri povtorna najava\n                            korisnici[korime] = Korisnik('', '', korime, '')\n                        soketi[korime] = sc\n                        prati(sc, 'OK|Uspeshna registracija kako ' + korime)\n            elif korime is None:\n                prati(sc, 'Greska|Prvo registriraj se.')\n            elif poraka[0] == 'porakado':\n                dest, tekst = poraka[1], poraka[2]\n                with l:\n                    if dest in soketi:\n                        prati(soketi[dest], korime + ': ' + tekst)\n                        korisnici[dest].dodajPoraka(korime + ': ' + tekst, korime)\n                        korisnici[korime].dodajPoraka(korime + ': ' + tekst, dest)\n                    else:\n                        prati(sc, 'Greska|Korisnikot ' + dest + ' ne e povrzan.')\n            elif poraka[0] == 'istorija':\n                with l:\n                    poraki = korisnici[korime].zemiPoraki(poraka[1])\n                prati(sc, 'Istorija so ' + poraka[1] + ': ' + (' / '.join(poraki) if poraki else '(prazno)'))\n    except (EOFError, ConnectionError):\n        with l:\n            if korime is not None and soketi.get(korime) is sc:\n                del soketi[korime]           # klientot se iskluchi -> ne moze da prima poraki\n        print('Klientot', korime, 'se iskluchi.')\n        sc.close()\n\ns.bind(('127.0.0.1', PORT))\ns.listen()\nprint('Server listening..')\nwhile True:\n    sc, addr = s.accept()\n    threading.Thread(target=opsluziKlient, args=(sc,)).start()\n```\n\n### `lv2_client.py`\n```python\n# LV2 Zad.2 - TCP klient (shablon: 2026 aud3_client.py).\n# Glavnata nishka chita od tastatura i prakja; nishkata 'cekaj' postojano prima i pechati.\n# Specijalno: dokogo = '?' -> ja bara istorijata na razgovorot (Korisnik.zemiPoraki na serverot).\n# Upotreba: python lv2_client.py [porta]\nfrom socket import *\nimport struct, sys, threading\n\ns = socket(AF_INET, SOCK_STREAM)\nPORT = int(sys.argv[1]) if len(sys.argv) > 1 else 7777\n\ndef recv_all(sc, msg_len):\n    data = b''\n    while len(data) < msg_len:\n        more = sc.recv(msg_len - len(data))\n        if not more:\n            raise EOFError(f'read {len(data)} from {msg_len}B message.')\n        data += more\n    return data\n\ndef prati(sc, msg):\n    msg = msg.encode()\n    sc.sendall(struct.pack(\"!i\", len(msg)) + msg)\n\ndef primi(sc):\n    return recv_all(sc, struct.unpack(\"!i\", recv_all(sc, 4))[0]).decode()\n\ndef cekaj(s):\n    try:\n        while True:\n            print(primi(s))\n    except EOFError:\n        print('Serverot ja zatvori vrskata.')\n\ns.connect(('127.0.0.1', PORT))\nwhile True:                                   # registracija (sinhrono, pred nishkata)\n    username = input('Vnesete korisnicko ime: ')\n    prati(s, 'registracija|' + username)\n    ans = primi(s).split('|', 1)\n    print(ans[1])\n    if ans[0] == 'OK':\n        break\n\nthreading.Thread(target=cekaj, args=(s,), daemon=True).start()\nwhile True:\n    dokogo = input('Vnesi username na primac (? = istorija, kraj = izlez): ')\n    if dokogo == 'kraj':\n        s.close()\n        break\n    if dokogo == '?':\n        prati(s, 'istorija|' + input('Istorija so koj korisnik? '))\n        continue\n    poraka = input('Vnesi poraka: ')\n    prati(s, 'porakado|' + dokogo + '|' + poraka)\n```\n\n- Подобрувања во однос на 2026 `aud3.py`: испраќачот го знае серверот (не може да се лажира), `split('|', 2)` дозволува `|` во пораката, одговор за непостоечки примач, бришење на сокетот при прекин, команда `?` за историја од `Korisnik.zemiPoraki`.",
+  "full": "**Тестирано:** `test_lv2.py`: регистрација и дупликат, „ana: Здраво Боб, како си?“, „bob: Dobro | fala“, „Korisnikot nikoj ne e povrzan.“, историја од двете пораки, по `kraj` на bob → „bob ne e povrzan“.\n\n### Дополнителни задачи\n- ISPIT_0 Зад.1: додај LIST (pickle), BROADCAST со лимит 25B."
+ },
+ {
+  "n": 1108,
+  "s": 14,
+  "t": "ЛВ3 зад.1.1 — Што враќа pickle.dumps?",
+  "q": "Во Python конзола: `import pickle`; `pickle.dumps([1, 2, ['ime1', 'prezime1', 125]])`. Кој е излезот и од кој тип е?",
+  "h": {
+   "type": "Сериализација",
+   "ref": "[LV3, слајд 1*]",
+   "f": "`dumps` враќа `bytes`."
+  },
+  "k": [
+   "излезот е објект од тип `bytes`",
+   "бинарна претстава (протокол 4 во Python 3.12): `b'\\x80\\x04\\x95!...ee.'`",
+   "може директно да се прати со `send`/`sendto` без `.encode()`",
+   "бајтите зависат од верзијата/протоколот"
+  ],
+  "a": "```python\n>>> import pickle\n>>> pickle.dumps([1, 2, ['ime1', 'prezime1', 125]])\nb'\\x80\\x04\\x95!\\x00\\x00\\x00\\x00\\x00\\x00\\x00]\\x94(K\\x01K\\x02]\\x94(\\x8c\\x04ime1\\x94\\x8c\\x08prezime1\\x94K}ee.'\n```\n- Тип `bytes`, **44 бајти** (Python 3.12, `DEFAULT_PROTOCOL = 4`).\n- Се гледаат: `\\x80\\x04` = протокол 4, `K\\x01`, `K\\x02` = броевите 1 и 2, `\\x8c\\x04ime1` = стринг со должина 4, `K}` = 125 (`}` е ASCII 125), `.` = крај.\n- Ова се бајти спремни за мрежа: `s.sendall(struct.pack(\"!i\", len(b)) + b)`, без `.encode()`.",
+  "full": "**Проверено:** `code/LV/lv3_pickle.py` (излезот е точно тој)."
+ },
+ {
+  "n": 1109,
+  "s": 14,
+  "t": "ЛВ3 зад.1.2 — Што враќа pickle.loads?",
+  "q": "`a = pickle.dumps([1, 2, ['ime1', 'prezime1', 125]])`; `pickle.loads(a)` — кој е излезот? Каде се користи ова во АВ?",
+  "h": {
+   "type": "Сериализација",
+   "ref": "[LV3, слајд 1*]; 2026 `aud4.py` L28-29, `aud2.py`",
+   "f": "`loads` е инверзна операција на `dumps`."
+  },
+  "k": [
+   "излез `[1, 2, ['ime1', 'prezime1', 125]]`",
+   "нов објект, еднаков по вредност (`==` е `True`)",
+   "праќач `dumps` → примач `loads`",
+   "АВ5: листа наслови; 2026 aud2: UDP речници",
+   "`loads` на непроверени податоци е небезбедно"
+  ],
+  "a": "```python\n>>> a = pickle.dumps([1, 2, ['ime1', 'prezime1', 125]])\n>>> pickle.loads(a)\n[1, 2, ['ime1', 'prezime1', 125]]\n```\n- Се добива **оригиналната листа** (нов објект, еднаков по вредност), бидејќи `loads` е инверзна операција на `dumps`.\n- Во АВ: листата наслови кај P2P статии (2026 `aud4_client.py` → `aud4.py`), речниците `{\"reg\": 1, ...}` преку UDP (2026 `aud2.py`). Кај Pyro аргументите и резултатите се „pickled“ [P1_08, слајд 9].\n- `pickle.loads` на податоци од непознат извор може да изврши код `[Надвор од материјалите]`.",
+  "full": "**Проверено:** `lv3_pickle.py` печати `[1, 2, ['ime1', 'prezime1', 125]]`, `<class 'list'> True`."
+ },
+ {
+  "n": 1110,
+  "s": 14,
+  "t": "ЛВ3 зад.2 — Протокол ученици–професори (P2P)",
+  "q": "Да се напише протокол за комуникација помеѓу ученици и професори. Да се напише сервер на кој се поврзуваат клиенти професори и клиенти ученици. Секој поврзан клиент ученик кога сака да добие помош околу апсолутни вредности, испраќа барање со името на професорот до серверот и тој му враќа на ученикот IP адреса на бараниот клиент професор. Потоа клиентот ученик се поврзува на клиентот професор и му испраќа листа од броеви, а клиентот професор ја враќа листата каде секој елемент е заменет со својата апсолутна вредност.",
+  "h": {
+   "type": "P2P со сервер-именик + pickle",
+   "ref": "[LV3, слајд 1*]; AV5 = 2026 `aud4.py` + `aud4_client.py`",
+   "f": "Сервер: `profesori` (ime → (ip, porta)); професор: слушачки сокет + нишка; ученик: `baraj|ime` → директен TCP."
+  },
+  "k": [
+   "серверот чува адреса **и порта** на слушачкиот сокет на професорот",
+   "протокол `profesor|ime|ip|porta`, `ucenik|ime`, `baraj|ime`",
+   "одговор `OK|ip|porta` или `Greska|Nema takov profesor.`",
+   "листа преку `pickle` со рамка, во двете насоки",
+   "професор: `[abs(x) for x in lista]` во нишката `slusaj`",
+   "бришење на професорот од именикот при исклучување"
+  ],
+  "a": "### `lv3_server.py`\n```python\n# LV3 Zad.2 - server-imenik za protokolot uchenici - profesori.\n# Shablon: AV5 = 2026 aud4.py (serverot vrakja ADRESA, podatocite odat klient -> klient).\n# Protokol (ramka struct \"!i\" + tekst, split('|')):\n#   profesor|ime|ip|porta  -> registracija na profesor (adresata na negoviot SLUSHACHKI soket)\n#   ucenik|ime             -> evidencija na uchenik\n#   baraj|ime_profesor     -> 'OK|ip|porta' ili 'Greska|Nema takov profesor.'\n# Upotreba: python lv3_server.py [porta]\nfrom socket import *\nimport threading, struct, sys\n\ns = socket(AF_INET, SOCK_STREAM)\ns.setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)\nPORT = int(sys.argv[1]) if len(sys.argv) > 1 else 12345\nprofesori = {}   # {\"ime\": (ip, porta)}\nl = threading.Lock()\n\ndef recv_all(sc, msg_len):\n    data = b''\n    while len(data) < msg_len:\n        more = sc.recv(msg_len - len(data))\n        if not more:\n            raise EOFError(f'read {len(data)} from {msg_len}B message.')\n        data += more\n    return data\n\ndef prati(sc, msg):\n    msg = msg.encode()\n    sc.sendall(struct.pack(\"!i\", len(msg)) + msg)\n\ndef opsluziKlient(sc):\n    profesor = None\n    try:\n        while True:\n            data = recv_all(sc, struct.unpack(\"!i\", recv_all(sc, 4))[0]).decode().split('|')\n            if data[0] == 'profesor':                    # profesor|ime|ip|porta\n                with l:\n                    if data[1] in profesori:\n                        prati(sc, 'Greska|Veke postoi profesor so toa ime.')\n                    else:\n                        profesori[data[1]] = (data[2], data[3])\n                        profesor = data[1]\n                        print(f'Profesor {data[1]} slusha na {data[2]}:{data[3]}')\n                        prati(sc, 'OK|Registriran profesor ' + data[1])\n            elif data[0] == 'ucenik':                    # ucenik|ime\n                print('Povrzan uchenik', data[1])\n                prati(sc, 'OK|Dobredojde ' + data[1])\n            elif data[0] == 'baraj':                     # baraj|ime_profesor\n                with l:\n                    if data[1] in profesori:\n                        prati(sc, 'OK|' + profesori[data[1]][0] + '|' + profesori[data[1]][1])\n                    else:\n                        prati(sc, 'Greska|Nema takov profesor.')\n            else:\n                prati(sc, 'Greska|Nepoznata komanda.')\n    except (EOFError, ConnectionError):\n        if profesor is not None:\n            with l:\n                del profesori[profesor]          # profesorot ne e povekje dostapen\n            print('Profesorot', profesor, 'se iskluchi.')\n        sc.close()\n\ns.bind(('127.0.0.1', PORT))\ns.listen(5)\nprint('Server listening..')\nwhile True:\n    sc, addr = s.accept()\n    threading.Thread(target=opsluziKlient, args=(sc,)).start()\n```\n\n### `lv3_profesor.py`\n```python\n# LV3 Zad.2 - klient PROFESOR: se registrira na serverot so adresata na svojot slushachki soket,\n# a nishkata 'slusaj' prima lista (pickle) od uchenici i ja vrakja listata so apsolutni vrednosti.\n# Shablon: 2026 aud4_client.py (ss = pasiven soket, bind(('127.0.0.1', 0)), nishka slusaj).\n# Upotreba: python lv3_profesor.py [porta_na_server]\nfrom socket import *\nimport threading, struct, pickle, sys\n\nPORT = int(sys.argv[1]) if len(sys.argv) > 1 else 12345\ns = socket(AF_INET, SOCK_STREAM)    # kon serverot (kontrolna)\nss = socket(AF_INET, SOCK_STREAM)   # pasiven rezim (podatochna, P2P)\nss.bind(('127.0.0.1', 0))           # OS dodeluva slobodna porta\n\ndef recv_all(sc, msg_len):\n    data = b''\n    while len(data) < msg_len:\n        more = sc.recv(msg_len - len(data))\n        if not more:\n            raise EOFError(f'read {len(data)} from {msg_len}B message.')\n        data += more\n    return data\n\ndef slusaj(ss):\n    ss.listen()\n    while True:\n        s_ucenik, addr = ss.accept()\n        lista = pickle.loads(recv_all(s_ucenik, struct.unpack(\"!i\", recv_all(s_ucenik, 4))[0]))\n        rezultat = [abs(x) for x in lista]\n        print(f'Od {addr} dobiv {lista}, vrakjam {rezultat}')\n        odgovor = pickle.dumps(rezultat)                  # pickle bajti -> BEZ .encode()\n        s_ucenik.sendall(struct.pack(\"!i\", len(odgovor)) + odgovor)\n        s_ucenik.close()\n\nthreading.Thread(target=slusaj, args=(ss,), daemon=True).start()   # listen() pred registracijata\ns.connect(('127.0.0.1', PORT))\nime = input('Ime na profesorot: ')\nmsg = ('profesor|' + ime + '|' + ss.getsockname()[0] + '|' + str(ss.getsockname()[1])).encode()\ns.sendall(struct.pack(\"!i\", len(msg)) + msg)\nprint(recv_all(s, struct.unpack(\"!i\", recv_all(s, 4))[0]).decode().split('|')[1])\ninput('Profesorot cheka uchenici (Enter = kraj)\\n')\n```\n\n### `lv3_ucenik.py`\n```python\n# LV3 Zad.2 - klient UCHENIK: od serverot ja bara adresata na profesorot (kontrolna),\n# potoa direktno se povrzuva na profesorot i mu prakja lista od broevi (podatochna, pickle).\n# Shablon: 2026 aud4_client.py, granka 'prebaruvanje'.\n# Upotreba: python lv3_ucenik.py [porta_na_server]\nfrom socket import *\nimport struct, pickle, sys\n\nPORT = int(sys.argv[1]) if len(sys.argv) > 1 else 12345\ns = socket(AF_INET, SOCK_STREAM)\n\ndef recv_all(sc, msg_len):\n    data = b''\n    while len(data) < msg_len:\n        more = sc.recv(msg_len - len(data))\n        if not more:\n            raise EOFError(f'read {len(data)} from {msg_len}B message.')\n        data += more\n    return data\n\ndef prati(sc, b):\n    sc.sendall(struct.pack(\"!i\", len(b)) + b)\n\ndef primi(sc):\n    return recv_all(sc, struct.unpack(\"!i\", recv_all(sc, 4))[0])\n\ndef broj(x):\n    try:\n        return int(x)\n    except ValueError:\n        return float(x)\n\ns.connect(('127.0.0.1', PORT))\nime = input('Ime na uchenikot: ')\nprati(s, ('ucenik|' + ime).encode())\nprint(primi(s).decode().split('|')[1])\nwhile True:\n    profesor = input('Ime na profesor (kraj = izlez): ')\n    if profesor == 'kraj':\n        break\n    prati(s, ('baraj|' + profesor).encode())\n    odgovor = primi(s).decode().split('|')\n    if odgovor[0] != 'OK':\n        print(odgovor[1])\n        continue\n    print(f'Profesorot {profesor} e na {odgovor[1]}:{odgovor[2]}')\n    try:\n        lista = [broj(x) for x in input('Vnesi broevi odvoeni so prazno mesto: ').split()]\n    except ValueError:\n        print('Vnesi samo broevi.')\n        continue\n    s_p2p = socket(AF_INET, SOCK_STREAM)\n    s_p2p.connect((odgovor[1], int(odgovor[2])))          # portata stiga kako string\n    prati(s_p2p, pickle.dumps(lista))\n    print('Apsolutni vrednosti:', pickle.loads(primi(s_p2p)))\n    s_p2p.close()\n```\n\n- **Контролна** комуникација: ученик ↔ сервер (барање адреса). **Податочна**: ученик ↔ професор (листата).\n> **Честа грешка:** текстот вели „IP адреса“, но на ист компјутер сите имаат ист IP. Мора да се чува и **портата** на слушачкиот сокет (`ss.getsockname()`), не адресата од `accept()`.",
+  "full": "**Тестирано:** `test_lv3.py`: регистрација на професор + дупликат, „Nema takov profesor.“, `-3 4 -1.5 0 -7` → `[3, 4, 1.5, 0, 7]`, невалиден внес „1 dva“, по исклучување на професорот → „Nema takov profesor.“.\n\n### Дополнителни задачи\n- Направи го истото со XML-RPC сервер (`najava(ime, ip, porta)`, `baraj(ime)`) како контролна комуникација (AV7 образец)."
+ }
+]

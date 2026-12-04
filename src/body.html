@@ -1,0 +1,33 @@
+<header class="bar">
+  <div class="lead"><button class="subb" id="subb" type="button" data-act="submenu" aria-expanded="false" aria-label="Смени предмет"><i class="sdot" id="subd"></i><span id="subn">Предмет</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+  <nav class="seg" role="tablist" aria-label="Режим">
+    <button role="tab" data-v="learn" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><span>Учење</span></button>
+    <button role="tab" data-v="test" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2h5"/></svg><span>Тест</span></button>
+    <button role="tab" data-v="sched" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>План</span></button>
+    <button role="tab" data-v="stats" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span>Статистика</span></button>
+    <button role="tab" data-v="set" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Поставки</span></button>
+  </nav>
+  <div class="tools"><span class="status" id="status">Се вчитува…</span><button class="themeb" id="themeb" type="button" aria-label="Смени тема"></button></div>
+</header>
+<div class="wrap">
+  <h1 id="ttl">Учење</h1>
+  <p class="sub" id="sub">Се вчитуваат прашањата…</p>
+  <div class="layout" id="layout">
+    <div>
+      <section id="v-home" class="hide"></section>
+      <section id="v-learn"></section>
+      <section id="v-test" class="hide"></section>
+      <section id="v-sched" class="hide"></section>
+      <section id="v-stats" class="hide"></section>
+      <section id="v-set" class="hide"></section>
+    </div>
+    <aside class="side" id="side">
+      <div class="stile"><h3 class="sideh">Напредок<button class="b sm pbtn" data-act="hideside" aria-label="Скриј панел со напредок"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/></svg><span class="hs">Скриј</span><span class="cs">Затвори</span></button></h3><div class="rings" id="rings"></div></div>
+      <div class="stile"><h3>Најслаби</h3><div id="weak"></div></div>
+      <div class="stile"><h3>Сите картички</h3><div class="box" id="box" aria-label="По делови"></div></div>
+    </aside>
+    <button class="handle" type="button" data-act="opendrawer" aria-label="Прикажи напредок"><i></i></button><div class="scrim" id="scrim"></div>
+  </div>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+<dialog id="dlg"><div class="dlg" id="dlgc"></div></dialog>

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" width="720" height="340">
+<rect width="720" height="340" fill="#ffffff" rx="14"/>
+<style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; fill: #1d1d1f; }
+  .ttl { font-size: 16px; font-weight: 700; }
+  .sub { font-size: 12px; fill: #6e6e73; }
+  .lbl { font-size: 12.5px; font-weight: 600; }
+  .sm  { font-size: 11px; fill: #3a3a3c; }
+  .mth { font-family: "Times New Roman", Georgia, serif; font-style: italic; font-size: 14px; font-weight: 700; }
+  .ax  { stroke: #3a3a3c; stroke-width: 1.5; fill: none; }
+  .grd { stroke: #e5e5ea; stroke-width: 1; stroke-dasharray: 4 3; }
+  .box { rx: 10; ry: 10; stroke-width: 1.6; }
+</style>
+
+  <text x="360" y="28" text-anchor="middle" class="ttl">Комбинаторика — Дрво на одлука (Збирка Гл. 1, стр. 1–2)</text>
+  <!-- Root -->
+  <rect x="255" y="46" width="210" height="40" class="box" fill="#eef5ff" stroke="#0071e3"/>
+  <text x="360" y="71" text-anchor="middle" class="lbl" fill="#0058b0">Дали редоследот е важен?</text>
+
+  <!-- Branches from root -->
+  <path d="M 300 86 L 195 126" stroke="#0071e3" stroke-width="2" fill="none"/>
+  <path d="M 420 86 L 545 126" stroke="#7F77DD" stroke-width="2" fill="none"/>
+  <text x="230" y="106" class="lbl" fill="#0071e3">ДА</text>
+  <text x="492" y="106" class="lbl" fill="#7F77DD">НЕ</text>
+
+  <!-- Left: Order matters -> All elements? -->
+  <rect x="85" y="126" width="220" height="40" class="box" fill="#eef5ff" stroke="#0071e3"/>
+  <text x="195" y="151" text-anchor="middle" class="lbl">Сите n елементи (k = n)?</text>
+
+  <!-- Right: Order does NOT matter -> Combinations -->
+  <rect x="445" y="126" width="200" height="40" class="box" fill="#f3f1ff" stroke="#7F77DD"/>
+  <text x="545" y="151" text-anchor="middle" class="lbl" fill="#5649b8">КОМБИНАЦИИ (k од n)</text>
+
+  <!-- Left -> Permutations / Variations -->
+  <path d="M 140 166 L 95 208" stroke="#34c759" stroke-width="2" fill="none"/>
+  <path d="M 250 166 L 295 208" stroke="#ff9500" stroke-width="2" fill="none"/>
+  <text x="95" y="192" class="sm" fill="#248a3d" font-weight="700">ДА (сите)</text>
+  <text x="260" y="192" class="sm" fill="#c93400" font-weight="700">НЕ (k &lt; n)</text>
+
+  <!-- Permutations card -->
+  <rect x="18" y="208" width="210" height="114" class="box" fill="#effbf2" stroke="#34c759"/>
+  <text x="123" y="230" text-anchor="middle" class="lbl" fill="#248a3d">ПЕРМУТАЦИИ</text>
+  <text x="30" y="254" class="sm">• Без повторување:</text>
+  <text x="42" y="274" class="mth" fill="#1d1d1f">P(n) = n!</text>
+  <text x="30" y="295" class="sm">• Со повторување:</text>
+  <text x="42" y="313" class="mth" fill="#1d1d1f">Pₙ₁,...,ₙₖ(n) = n! / (n₁!···nₖ!)</text>
+
+  <!-- Variations card -->
+  <rect x="242" y="208" width="210" height="114" class="box" fill="#fff6eb" stroke="#ff9500"/>
+  <text x="347" y="230" text-anchor="middle" class="lbl" fill="#c93400">ВАРИЈАЦИИ</text>
+  <text x="254" y="254" class="sm">• Без повторување:</text>
+  <text x="266" y="274" class="mth" fill="#1d1d1f">Vₙᵏ = n! / (n − k)!</text>
+  <text x="254" y="295" class="sm">• Со повторување:</text>
+  <text x="266" y="313" class="mth" fill="#1d1d1f">V̄ₙᵏ = nᵏ</text>
+
+  <!-- Combinations card -->
+  <path d="M 545 166 L 545 208" stroke="#7F77DD" stroke-width="2" fill="none"/>
+  <rect x="466" y="208" width="236" height="114" class="box" fill="#f3f1ff" stroke="#7F77DD"/>
+  <text x="584" y="230" text-anchor="middle" class="lbl" fill="#5649b8">КОМБИНАЦИИ</text>
+  <text x="478" y="254" class="sm">• Без повторување (одеднаш):</text>
+  <text x="490" y="274" class="mth" fill="#1d1d1f">Cₙᵏ = (n над k) = n! / (k!(n−k)!)</text>
+  <text x="478" y="295" class="sm">• Со повторување:</text>
+  <text x="490" y="313" class="mth" fill="#1d1d1f">C̄ₙᵏ = (n + k − 1 над k)</text>
+
+</svg>

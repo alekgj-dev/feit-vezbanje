@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" width="720" height="340">
+<rect width="720" height="340" fill="#ffffff" rx="14"/>
+<style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; fill: #1d1d1f; }
+  .ttl { font-size: 16px; font-weight: 700; }
+  .sub { font-size: 12px; fill: #6e6e73; }
+  .lbl { font-size: 12.5px; font-weight: 600; }
+  .sm  { font-size: 11px; fill: #3a3a3c; }
+  .mth { font-family: "Times New Roman", Georgia, serif; font-style: italic; font-size: 14px; font-weight: 700; }
+  .ax  { stroke: #3a3a3c; stroke-width: 1.5; fill: none; }
+  .grd { stroke: #e5e5ea; stroke-width: 1; stroke-dasharray: 4 3; }
+  .box { rx: 10; ry: 10; stroke-width: 1.6; }
+</style>
+
+  <text x="360" y="28" text-anchor="middle" class="ttl">Тотална веројатност vs Баесова формула (Гл. 2.2, стр. 17–18, 64–67)</text>
+  <!-- Left: Partition Omega -->
+  <text x="155" y="56" text-anchor="middle" class="lbl">Партиција на просторот Ω</text>
+  <rect x="28" y="68" width="254" height="190" rx="12" fill="#f5f5f7" stroke="#1d1d1f" stroke-width="1.8"/>
+  <line x1="112" y1="68" x2="112" y2="258" stroke="#6e6e73" stroke-width="1.6"/>
+  <line x1="198" y1="68" x2="198" y2="258" stroke="#6e6e73" stroke-width="1.6"/>
+  <text x="70" y="92" text-anchor="middle" class="lbl" fill="#0058b0">H₁</text>
+  <text x="155" y="92" text-anchor="middle" class="lbl" fill="#5649b8">H₂</text>
+  <text x="240" y="92" text-anchor="middle" class="lbl" fill="#248a3d">H₃</text>
+  <!-- Event A ellipse slicing across H1, H2, H3 -->
+  <ellipse cx="155" cy="175" rx="108" ry="44" fill="#ff9500" fill-opacity="0.22" stroke="#c93400" stroke-width="2"/>
+  <text x="76" y="179" text-anchor="middle" class="sm" font-weight="700" fill="#c93400">A∩H₁</text>
+  <text x="155" y="179" text-anchor="middle" class="sm" font-weight="700" fill="#c93400">A∩H₂</text>
+  <text x="234" y="179" text-anchor="middle" class="sm" font-weight="700" fill="#c93400">A∩H₃</text>
+  <text x="155" y="246" text-anchor="middle" class="sub">H₁ + H₂ + H₃ = Ω (дисјунктни)</text>
+
+  <!-- Right: Tree diagram -->
+  <text x="515" y="56" text-anchor="middle" class="lbl">Дијаграм на дрво (напред vs назад)</text>
+  <!-- Root dot -->
+  <circle cx="345" cy="164" r="5" fill="#1d1d1f"/>
+  <!-- Branches to H1, H2, H3 -->
+  <line x1="345" y1="164" x2="455" y2="96" stroke="#0071e3" stroke-width="2"/>
+  <line x1="345" y1="164" x2="455" y2="164" stroke="#7F77DD" stroke-width="2"/>
+  <line x1="345" y1="164" x2="455" y2="232" stroke="#34c759" stroke-width="2"/>
+  <text x="386" y="118" class="sm" fill="#0058b0">P(H₁)</text>
+  <text x="386" y="158" class="sm" fill="#5649b8">P(H₂)</text>
+  <text x="386" y="216" class="sm" fill="#248a3d">P(H₃)</text>
+  <!-- H nodes -->
+  <circle cx="455" cy="96" r="14" fill="#eef5ff" stroke="#0071e3" stroke-width="1.8"/>
+  <text x="455" y="100" text-anchor="middle" class="lbl" fill="#0058b0">H₁</text>
+  <circle cx="455" cy="164" r="14" fill="#f3f1ff" stroke="#7F77DD" stroke-width="1.8"/>
+  <text x="455" y="168" text-anchor="middle" class="lbl" fill="#5649b8">H₂</text>
+  <circle cx="455" cy="232" r="14" fill="#effbf2" stroke="#34c759" stroke-width="1.8"/>
+  <text x="455" y="236" text-anchor="middle" class="lbl" fill="#248a3d">H₃</text>
+  <!-- Branches to A -->
+  <line x1="469" y1="96" x2="592" y2="96" stroke="#c93400" stroke-width="2"/>
+  <line x1="469" y1="164" x2="592" y2="164" stroke="#c93400" stroke-width="2"/>
+  <line x1="469" y1="232" x2="592" y2="232" stroke="#c93400" stroke-width="2"/>
+  <text x="530" y="90" text-anchor="middle" class="sm" fill="#c93400">P(A|H₁)</text>
+  <text x="530" y="158" text-anchor="middle" class="sm" fill="#c93400">P(A|H₂)</text>
+  <text x="530" y="226" text-anchor="middle" class="sm" fill="#c93400">P(A|H₃)</text>
+  <rect x="594" y="80" width="96" height="30" rx="7" fill="#fff6eb" stroke="#ff9500" stroke-width="1.4"/>
+  <text x="642" y="100" text-anchor="middle" class="sm" font-weight="700">P(H₁)P(A|H₁)</text>
+  <rect x="594" y="148" width="96" height="30" rx="7" fill="#fff6eb" stroke="#ff9500" stroke-width="1.4"/>
+  <text x="642" y="168" text-anchor="middle" class="sm" font-weight="700">P(H₂)P(A|H₂)</text>
+  <rect x="594" y="216" width="96" height="30" rx="7" fill="#fff6eb" stroke="#ff9500" stroke-width="1.4"/>
+  <text x="642" y="236" text-anchor="middle" class="sm" font-weight="700">P(H₃)P(A|H₃)</text>
+
+  <!-- Bottom summary strips -->
+  <rect x="28" y="276" width="322" height="48" rx="10" fill="#eef5ff" stroke="#0071e3" stroke-width="1.3"/>
+  <text x="189" y="296" text-anchor="middle" class="lbl" fill="#0058b0">НАПРЕД → Тотална веројатност:</text>
+  <text x="189" y="315" text-anchor="middle" class="mth">P(A) = Σ P(Hᵢ) · P(A|Hᵢ)</text>
+
+  <rect x="368" y="276" width="322" height="48" rx="10" fill="#ffefef" stroke="#ff3b30" stroke-width="1.3"/>
+  <text x="529" y="296" text-anchor="middle" class="lbl" fill="#d70015">НАЗАД (познато A) → Баесова формула:</text>
+  <text x="529" y="315" text-anchor="middle" class="mth">P(Hₖ|A) = P(Hₖ)·P(A|Hₖ) / P(A)</text>
+
+</svg>

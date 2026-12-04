@@ -1,0 +1,379 @@
+[
+ {
+  "n": 901,
+  "s": 11,
+  "t": "recv_all: примање точно n бајти од TCP сокет",
+  "q": "Напиши ја функцијата `recv_all(sc, msg_len)` (бајт-верзија од 2026 скриптите) и објасни зошто не е доволен еден `sc.recv(msg_len)`.",
+  "h": {
+   "type": "Код-шаблон · TCP рамкирање",
+   "ref": "2026 `aud3.py`, `aud4.py`, `aud6_client.py` (секоја TCP скрипта)",
+   "f": "Собирај во `data = b''` додека `len(data) < msg_len`; празен `recv` = врската е затворена."
+  },
+  "k": [
+   "`data = b''` (бајти, не стринг)",
+   "јамка `while len(data) < msg_len`",
+   "`sc.recv(msg_len - len(data))` (само уште колку што фали)",
+   "`if not more: raise EOFError(...)`",
+   "објаснување: TCP е поток, `recv` може да врати помалку"
+  ],
+  "a": "```python\ndef recv_all(sc, msg_len):\n    data = b''\n    while len(data) < msg_len:\n        more = sc.recv(msg_len - len(data))\n        if not more:\n            raise EOFError(f'read {len(data)} from {msg_len}B message.')\n        data += more\n    return data\n```\n- **Зошто:** TCP е **поток бајти** без граници на пораки. Еден `recv(n)` враќа **најмногу** n бајти: може помалку (пораката пристигнала во делови), а две пораки може да пристигнат заедно.\n- Празен резултат (`b''`) значи дека другата страна ја затворила врската, па фрламе `EOFError`. На серверот тоа е знак за чистење на корисникот.\n> **Честа грешка:** старата верзија (AV4 PDF) собира **стринг** и брои **знаци** (`.decode()` на секое парче). Со кирилица (2 B по буква) чита погрешен број бајти. Секогаш собирај бајти."
+ },
+ {
+  "n": 902,
+  "s": 11,
+  "t": "Праќање и примање рамка со struct.pack(\"!i\")",
+  "q": "Напиши `prati(sc, msg)` и `primi(sc)` за TCP рамки со 4-бајтен префикс за должина. Што значи `!` во `\"!i\"`?",
+  "h": {
+   "type": "Код-шаблон · TCP рамкирање",
+   "ref": "2026 `aud3.py` L37-42, `aud3_client.py`; ЛВ2 решение",
+   "f": "Должината е **во бајти** на веќе кодираната порака."
+  },
+  "k": [
+   "`msg = msg.encode()` пред мерењето",
+   "`struct.pack(\"!i\", len(msg)) + msg` со `sendall`",
+   "примање: `recv_all(sc, 4)` → `struct.unpack(\"!i\", ...)[0]`",
+   "па `recv_all(sc, dolzina)` и `.decode()`",
+   "`!` = мрежен редослед (big-endian), `i` = 4-бајтен цел број"
+  ],
+  "a": "```python\nimport struct\n\ndef prati(sc, msg):\n    msg = msg.encode()\n    sc.sendall(struct.pack(\"!i\", len(msg)) + msg)   # dolzhina VO BAJTI\n\ndef primi(sc):\n    dolzina = struct.unpack(\"!i\", recv_all(sc, 4))[0]\n    return recv_all(sc, dolzina).decode()\n```\n- `!` = **network byte order** (big-endian), за двете машини да го читаат бројот исто без разлика на нивниот редослед на бајти. `i` = 4-бајтен `int`.\n- `sendall` (не `send`) праќа сè, дури и ако ОС прифати дел по дел.\n- За `pickle` објекти: `b = pickle.dumps(obj)` и **без** `.encode()`.\n> **Честа грешка:** `struct.pack(\"!i\", len(msg)) + msg.encode()`, каде `len` е на **стринг**. За „Здраво“ тоа е 6 знаци, а 12 бајти, па примачот чека бајти што никогаш нема да дојдат."
+ },
+ {
+  "n": 903,
+  "s": 11,
+  "t": "UDP сервер и клиент (скелет)",
+  "q": "Напиши минимален UDP сервер што на секоја порака одговара „Your message was N bytes“ и клиент што праќа една порака и го печати одговорот.",
+  "h": {
+   "type": "Код-шаблон · UDP",
+   "ref": "AV2 зад.1 = 2026 `aud1.py` (поправено: `code/AV/av2_1_udp.py`)",
+   "f": "`SOCK_DGRAM`, серверот `bind` + `recvfrom`, одговорот оди на `addr` од `recvfrom`."
+  },
+  "k": [
+   "`socket(AF_INET, SOCK_DGRAM)`",
+   "сервер: `bind(('127.0.0.1', PORT))`",
+   "`data, addr = s.recvfrom(MAX)` и `sendto(..., addr)`",
+   "клиент: `sendto(msg.encode(), (host, PORT))` па `recvfrom`",
+   "`len(data)` е во бајти"
+  ],
+  "a": "```python\nimport socket, sys\n\nPORT, MAX = 7777, 65535\ns = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)\n\nif sys.argv[-1] == 'server':\n    s.bind(('127.0.0.1', PORT))\n    while True:\n        data, addr = s.recvfrom(MAX)                 # (bajti, (ip, porta))\n        s.sendto(f'Your message was {len(data)} bytes'.encode(), addr)\nelse:\n    s.sendto(input('Poraka: ').encode(), ('127.0.0.1', PORT))\n    data, addr = s.recvfrom(MAX)\n    print('Server says:', data.decode())\n```\n- UDP нема конекција: секој `sendto` ја носи адресата, а серверот ја дознава адресата на клиентот од `recvfrom`.\n> **Честа грешка:** `s.getsockname()` **пред** првиот `sendto` на Windows фрла `OSError [WinError 10022]` (таков е 2026 `aud1.py`). Портата се доделува при првото праќање."
+ },
+ {
+  "n": 904,
+  "s": 11,
+  "t": "UDP клиент: settimeout + експоненцијално чекање",
+  "q": "Напиши UDP клиент што праќа барање и, ако одговорот не стигне, го праќа повторно со двојно подолго чекање (0.1 s, 0.2, 0.4, …). После 2 s да фрли `RuntimeError`. Користи `from socket import *`.",
+  "h": {
+   "type": "Код-шаблон · UDP со загуба",
+   "ref": "AV2 зад.2 = 2026 `aud1_2.py` (поправено: `code/AV/av2_2_udp_zaguba.py`); ЛВ1 зад.1",
+   "f": "`connect` + `send/recv`, `settimeout(delay)` во јамка, `delay *= 2`."
+  },
+  "k": [
+   "`s.connect((host, PORT))` кај UDP",
+   "`s.settimeout(delay)` пред `recv`",
+   "`except timeout:` (НЕ `socket.timeout` со `from socket import *`)",
+   "`delay *= 2` и праг `if delay > 2.0: raise RuntimeError`",
+   "`else: break` при успешен `recv`"
+  ],
+  "a": "```python\nfrom socket import *\n\ns = socket(AF_INET, SOCK_DGRAM)\ns.connect(('127.0.0.1', 1060))\ndelay = 0.1\nwhile True:\n    s.send('This is another message'.encode())\n    s.settimeout(delay)\n    try:\n        data = s.recv(65535)\n    except timeout:\n        delay *= 2\n        if delay > 2.0:\n            raise RuntimeError('I think the server is down...')\n    else:\n        break\nprint('The server says', repr(data))\n```\n- Обиди: 0.1 + 0.2 + 0.4 + 0.8 + 1.6 = 3.1 s, најмногу 5 праќања. Ако серверот губи половина пакети, веројатноста за грешка е $(1/2)^5 = 1/32$.\n> **Честа грешка:** `except socket.timeout:` по `from socket import *`. Тука `socket` е **класата**, па при timeout Python фрла `TypeError: catching classes that do not inherit from BaseException` (бубачка во 2026 `aud1_2.py`, проверено). Пиши `except timeout:` или `except TimeoutError:`."
+ },
+ {
+  "n": 905,
+  "s": 11,
+  "t": "TCP сервер: нишка по клиент",
+  "q": "Напиши скелет на TCP сервер кој прифаќа повеќе клиенти истовремено (нишка по клиент) и обработува рамкирани пораки `команда|аргументи`.",
+  "h": {
+   "type": "Код-шаблон · конкурентен TCP сервер",
+   "ref": "AV4 = 2026 `aud3.py` L17-50; P1_04 (конкурентен TCP сервер)",
+   "f": "`accept` во главната јамка, `threading.Thread(target=opsluziKlient, args=(sc,)).start()`."
+  },
+  "k": [
+   "`socket(AF_INET, SOCK_STREAM)` + `SO_REUSEADDR`",
+   "`bind` + `listen()`",
+   "`while True: sc, addr = s.accept()`",
+   "нова нишка со `args=(sc,)` (запирка!)",
+   "во нишката: `while True` + `recv_all` + `split('|')`"
+  ],
+  "a": "```python\nfrom socket import *\nimport threading, struct\n\ns = socket(AF_INET, SOCK_STREAM)\ns.setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)\nklienti = {}\nl = threading.Lock()\n\ndef opsluziKlient(sc):\n    while True:\n        dolzina = struct.unpack(\"!i\", recv_all(sc, 4))[0]\n        poraka = recv_all(sc, dolzina).decode().split('|')\n        if poraka[0] == 'registracija':\n            pass  # ...\n        elif poraka[0] == 'porakado':\n            pass  # ...\n\ns.bind(('127.0.0.1', 7777))\ns.listen()\nprint('Server listening..')\nwhile True:\n    sc, addr = s.accept()\n    threading.Thread(target=opsluziKlient, args=(sc,)).start()\n```\n- `accept` враќа **нов сокет** за таа врска; слушачкиот сокет `s` продолжува да прима нови клиенти.\n- Ова е „конкурентен TCP сервер“ од P1_04: master прави `accept`, а slave нишката ја опслужува целата конекција.\n> **Честа грешка:** `args=(sc)` без запирка не е торка, па нишката паѓа со `TypeError`."
+ },
+ {
+  "n": 906,
+  "s": 11,
+  "t": "TCP клиент: регистрација синхроно, па нишка за слушање",
+  "q": "Напиши го редоследот кај TCP клиент на централизиран chat: поврзување, регистрација (со проверка на одговорот), паралелно примање и праќање од тастатура.",
+  "h": {
+   "type": "Код-шаблон · TCP клиент",
+   "ref": "AV4 = 2026 `aud3_client.py`; ЛВ2 решение `lv2_client.py`",
+   "f": "Одговорот на регистрацијата се чита **пред** да стартува нишката, инаку нишката ќе го „изеде“."
+  },
+  "k": [
+   "`connect` до серверот",
+   "прати `registracija|ime` и **синхроно** прочитај одговор",
+   "при неуспех: ново име или `sys.exit(-1)`",
+   "`threading.Thread(target=cekaj, args=(s,)).start()` по успех",
+   "главна нишка: `input` → рамка → `sendall`"
+  ],
+  "a": "```python\ns.connect(('127.0.0.1', PORT))\nwhile True:\n    username = input('Vnesete korisnicko ime: ')\n    prati(s, 'registracija|' + username)\n    odgovor = primi(s).split('|', 1)        # sinhrono, pred nishkata\n    print(odgovor[1])\n    if odgovor[0] == 'OK':\n        break\n\ndef cekaj(s):\n    while True:\n        print(primi(s))                     # sekoja poraka od serverot\n\nthreading.Thread(target=cekaj, args=(s,), daemon=True).start()\nwhile True:\n    dokogo = input('Do kogo? ')\n    prati(s, 'porakado|' + dokogo + '|' + input('Poraka: '))\n```\n- Две нишки: главната чита од тастатура (`input` блокира), а `cekaj` блокира на `recv`. Така клиентот „истовремено праќа и прима“.\n> **Честа грешка:** стартување на нишката пред одговорот на регистрацијата, па двете нишки читаат од истиот сокет и одговорот завршува кај погрешната."
+ },
+ {
+  "n": 907,
+  "s": 11,
+  "t": "Заклучување (Lock) околу заеднички речник",
+  "q": "Каде и зошто треба `with l:` на сервер со нишка по клиент? Покажи го на регистрацијата.",
+  "h": {
+   "type": "Код-шаблон · нишки",
+   "ref": "AV4 = 2026 `aud3.py` L24-36 (`l.acquire()`/`release()`), 2026 `aud4.py` (`with l:`)",
+   "f": "Проверката `if korime in klienti` и уписот мора да се **една** атомска операција."
+  },
+  "k": [
+   "`l = threading.Lock()` (или `RLock`) глобално",
+   "`with l:` околу проверка + упис",
+   "race condition: две нишки со исто име двете поминуваат проверка",
+   "еквивалент: `l.acquire()` / `try` / `finally: l.release()`"
+  ],
+  "a": "```python\nl = threading.Lock()\n\nwith l:\n    if korime in klienti:\n        prati(sc, 'Greska|Korisnichkoto ime e zafateno.')\n    else:\n        klienti[korime] = sc\n        prati(sc, 'OK|Uspeshna registracija')\n```\n- Без заклучување, две нишки може истовремено да го проверат `korime in klienti` (двете добиваат `False`) и двете да се запишат. Ова е **race condition**.\n- `with l:` го ослободува заклучувањето и при исклучок. Стилот `l.acquire()` + `try/finally: l.release()` (2026 `aud3.py`) е истото.\n- Заклучи го секое читање-и-менување на `klienti`, `grupi` и `biblioteka`, вклучително бришењето при прекин."
+ },
+ {
+  "n": 908,
+  "s": 11,
+  "t": "pickle преку мрежа",
+  "q": "Прати листа од кориснички имиња од серверот до клиентот преку TCP со `pickle`. Што враќа `pickle.dumps` и смее ли да се повика `.encode()` на резултатот?",
+  "h": {
+   "type": "Код-шаблон · сериализација",
+   "ref": "ЛВ3 зад.1; AV5 = 2026 `aud4.py` L28-29, `aud4_client.py` L60-62; 2026 `aud2.py` (UDP)",
+   "f": "`dumps` → `bytes`; праќај ги директно во рамка; примачот прави `loads`."
+  },
+  "k": [
+   "`b = pickle.dumps(lista)` е `bytes`",
+   "без `.encode()` / `.decode()` на pickle бајти",
+   "рамка: `struct.pack(\"!i\", len(b)) + b`",
+   "примач: `pickle.loads(recv_all(...))`",
+   "UDP: `sendto(pickle.dumps(d), addr)` без рамка"
+  ],
+  "a": "```python\nimport pickle, struct\n\n# server\nb = pickle.dumps(list(klienti.keys()))\nsc.sendall(struct.pack(\"!i\", len(b)) + b)\n\n# klient\nlista = pickle.loads(recv_all(s, struct.unpack(\"!i\", recv_all(s, 4))[0]))\nprint('Povrzani:', lista)\n```\n- `pickle.dumps([1,2,['ime1','prezime1',125]])` дава `b'\\x80\\x04\\x95!...ee.'` (44 бајти, протокол 4), а `pickle.loads` ја враќа истата листа (ЛВ3, проверено).\n- Со UDP еден датаграм е една порака, па доволно е `s.sendto(pickle.dumps(poraka), addr)` (2026 `aud2.py`).\n> **Честа грешка:** `.decode()` на pickle бајти (`UnicodeDecodeError`), или мешање на текст и pickle на истиот сокет без да се знае кој тип следи."
+ },
+ {
+  "n": 909,
+  "s": 11,
+  "t": "Ограничување на големина во бајти",
+  "q": "Серверот одбива BROADCAST порака поголема од 25B. Напиши ја проверката и пресметај колку бајти е „Здраво на сите!“.",
+  "h": {
+   "type": "Код-шаблон · лимит",
+   "ref": "ISPIT_1 Зад.1, ISPIT_0 Зад.1 (25B), ISPIT_2 Зад.1 (50B/10B по улога)",
+   "f": "`len(tekst.encode())`, а не `len(tekst)`."
+  },
+  "k": [
+   "мерење во бајти: `len(tekst.encode())`",
+   "кирилица = 2 B по буква во UTF-8",
+   "„Здраво на сите!“ = 15 знаци = 27 B",
+   "одговор што кажува **зошто** (големина и лимит)",
+   "се мери само текстот, не целата pickle порака"
+  ],
+  "a": "```python\nLIMIT = 25\ngolemina = len(tekst.encode())          # BAJTI (UTF-8)\nif golemina > LIMIT:\n    odgovor = f'GRESKA|Porakata ima {golemina}B, a limitot e {LIMIT}B.'\nelse:\n    pass  # isprati do site\n```\n- „Здраво на сите!“: 12 кирилски букви × 2 B + 2 празни места + „!“ = 24 + 3 = **27 B**, иако има само 15 знаци. Значи се **одбива**.\n- Се мери **текстот** на пораката. Целиот pickle речник има најмалку ~90 B и би ја одбил секоја порака (толкување во ISPIT_2).\n> **Честа грешка:** `len(tekst)` (знаци), со што кирилични пораки од 26–50 B погрешно поминуваат."
+ },
+ {
+  "n": 910,
+  "s": 11,
+  "t": "XML-RPC сервер (скелет)",
+  "q": "Напиши XML-RPC сервер со функции `registracija(korime, lozinka)` и `najava(korime, lozinka, ip, porta)`. Што прави `allow_none=True`?",
+  "h": {
+   "type": "Код-шаблон · RPC",
+   "ref": "AV6 = 2026 `aud5.py`; AV7 = 2026 `aud6.py` (поправено: `code/AV/av7_server.py`)",
+   "f": "`SimpleXMLRPCServer((host, port), allow_none=True)` + `register_function` + `serve_forever()`."
+  },
+  "k": [
+   "`from xmlrpc.server import SimpleXMLRPCServer`",
+   "обични функции што **враќаат** вредност во секоја гранка",
+   "`allow_none=True` (инаку `None` → `Fault`)",
+   "`register_function(f)` за секоја функција",
+   "`serve_forever()`"
+  ],
+  "a": "```python\nfrom xmlrpc.server import SimpleXMLRPCServer\n\nkorisnici = {}\n\ndef registracija(korime, lozinka):\n    if korime in korisnici:\n        return \"Korisnickoto ime e zafateno.\"\n    korisnici[korime] = {'lozinka': lozinka, 'najaven': 0}\n    return \"Uspeshna registracija.\"\n\ndef najava(korime, lozinka, ip, porta):\n    if korime in korisnici and korisnici[korime]['lozinka'] == lozinka:\n        korisnici[korime].update(najaven=1, adresa=ip, porta=porta)\n        return \"Uspeshna najava.\"\n    return \"Greshna lozinka ili korisnicko ime.\"\n\nserver = SimpleXMLRPCServer(('127.0.0.1', 12345), allow_none=True)\nserver.register_function(registracija)\nserver.register_function(najava)\nprint(\"Server up and listening..\")\nserver.serve_forever()\n```\n- XML-RPC не може да пренесе `None` без `allow_none=True`. Функција што „пропаѓа“ без `return` враќа `None`, па клиентот добива `xmlrpc.client.Fault`.\n- Серверот е **итеративен**: барањата се обработуваат едно по едно.\n> **Честа грешка:** функција без `return` во некоја гранка (2026 `aud6.py` `isprati_grupa`, `aud7.py` `vidi_trudovi`)."
+ },
+ {
+  "n": 911,
+  "s": 11,
+  "t": "XML-RPC клиент: еден повик, isinstance проверка",
+  "q": "Клиентот бара адреса на корисник со `proxy.prati_korisnik(korime, dokogo)`. Функцијата враќа или порака за грешка (str) или `(adresa, porta)`. Напиши го правилно.",
+  "h": {
+   "type": "Код-шаблон · RPC клиент",
+   "ref": "AV7 = 2026 `aud6_client.py` (поправено: `code/AV/av7_client.py`), 2026 `aud7_client.py`",
+   "f": "Повикај **еднаш**, зачувај во променлива, па `isinstance(rezultat, str)`."
+  },
+  "k": [
+   "`client.ServerProxy('http://127.0.0.1:PORT', allow_none=True)`",
+   "еден RPC повик зачуван во `rezultat`",
+   "`isinstance(rezultat, str)` → печати грешка",
+   "торката стига како **листа** `[adresa, porta]`",
+   "нов TCP сокет `connect((adresa, int(porta)))`"
+  ],
+  "a": "```python\nimport xmlrpc.client as client\n\nproxy = client.ServerProxy('http://127.0.0.1:12345', allow_none=True)\n\nrezultat = proxy.prati_korisnik(korime, dokogo)    # EDEN povik\nif isinstance(rezultat, str):\n    print(rezultat)                                # greshka\nelse:\n    adresa, porta = rezultat                       # lista [adresa, porta]\n    sp = socket(AF_INET, SOCK_STREAM)\n    sp.connect((adresa, int(porta)))\n    msg = (korime + ': ' + poraka).encode()\n    sp.sendall(struct.pack(\"!i\", len(msg)) + msg)\n    sp.close()\n```\n- XML-RPC ги враќа торките како **листи** и не може да пренесе сокет. Затоа серверот праќа само адреса и порта.\n> **Честа грешка:** 2026 `aud6_client.py` го повикува истото RPC двапати (`if proxy.f(...) != ...: x = proxy.f(...)`). Тоа е два мрежни повика и состојбата може да се смени помеѓу нив."
+ },
+ {
+  "n": 912,
+  "s": 11,
+  "t": "P2P: слушачки сокет на клиентот",
+  "q": "Клиентот во P2P задача треба да прима директни пораки од други клиенти. Напиши го слушачкиот дел и како неговата адреса стигнува до серверот.",
+  "h": {
+   "type": "Код-шаблон · P2P",
+   "ref": "AV5 = 2026 `aud4_client.py` L4-34; AV7 = 2026 `aud6_client.py` L18-24, 37-42",
+   "f": "`bind(('127.0.0.1', 0))` → ОС дава слободна порта → `getsockname()` се праќа на серверот."
+  },
+  "k": [
+   "втор сокет `ss` во пасивен режим",
+   "`ss.bind(('127.0.0.1', 0))` (порта 0 = слободна)",
+   "нишка: `ss.listen()` + `while True: accept()`",
+   "на серверот се праќа `ss.getsockname()` (не адресата на сокетот кон серверот)",
+   "`127.0.0.1`, не `0.0.0.0`"
+  ],
+  "a": "```python\nss = socket(AF_INET, SOCK_STREAM)\nss.bind(('127.0.0.1', 0))                    # OS dodeluva porta\n\ndef slusaj(ss):\n    ss.listen()\n    while True:\n        sp2p, _ = ss.accept()\n        print(recv_all(sp2p, struct.unpack(\"!i\", recv_all(sp2p, 4))[0]).decode())\n        sp2p.close()\n\nthreading.Thread(target=slusaj, args=(ss,), daemon=True).start()\nip, porta = ss.getsockname()\nprint(proxy.najava(korime, lozinka, ip, porta))   # serverot ja pamti adresata\n```\n- На ист компјутер сите клиенти имаат ист IP, па серверот мора да ја чува и **портата** на слушачкиот сокет.\n> **Честа грешка:** `bind(('0.0.0.0', 0))`. Тогаш се регистрира `0.0.0.0`, а на Windows `connect(('0.0.0.0', p))` фрла `WinError 10049`. Втора грешка: нов `bind` на истиот сокет при втора најава (`OSError`)."
+ },
+ {
+  "n": 913,
+  "s": 11,
+  "t": "Праќање порака до група (P2P)",
+  "q": "Серверот враќа речник на членови на групата `{korime: [adresa, porta]}`. Испрати ја пораката до секој член освен до себе.",
+  "h": {
+   "type": "Код-шаблон · P2P група",
+   "ref": "AV7 = 2026 `aud6_client.py` L63-80; `code/AV/av7_client.py`",
+   "f": "Јамка по клучевите, нов TCP сокет за секој член, прескокни се себеси."
+  },
+  "k": [
+   "една рамка се гради еднаш (`full_msg`)",
+   "`for clen in clenovi:` (клучеви)",
+   "`if clen == korime: continue`",
+   "нов сокет, `connect`, `sendall`, `close` за секој член",
+   "серверот **не** ја препраќа пораката (податочна = P2P)"
+  ],
+  "a": "```python\nclenovi = proxy.isprati_grupa(korime, ime_grupa)\nif isinstance(clenovi, str):\n    print(clenovi)\nelse:\n    msg = (\"grupa '\" + ime_grupa + \"' | \" + korime + \": \" + poraka).encode()\n    full_msg = struct.pack(\"!i\", len(msg)) + msg\n    for clen in clenovi:\n        if clen == korime:\n            continue\n        adresa, porta = clenovi[clen]\n        sp = socket(AF_INET, SOCK_STREAM)\n        sp.connect((adresa, int(porta)))\n        sp.sendall(full_msg)\n        sp.close()\n```\n- Ова е **податочна** комуникација: серверот само ги дава адресите (контролна, RPC), а пораката оди директно до секој член.\n> **Честа грешка:** членот што се одјавил останал во групата (бубачка во `odjava` во 2026 `aud6.py`), па `connect` фрла `ConnectionRefusedError`. Чисти ги групите при одјава."
+ },
+ {
+  "n": 914,
+  "s": 11,
+  "t": "Чистење при прекин на TCP клиент",
+  "q": "Испитот бара „кога корисник ќе ја прекине конекцијата, речникот да се ажурира“. Како го детектира тоа TCP сервер и како се чисти?",
+  "h": {
+   "type": "Код-шаблон · одјава",
+   "ref": "ISPIT_0 Зад.1, ЛВ2 `lv2_server.py`; P1_06 (модел на откази)",
+   "f": "`recv_all` фрла `EOFError` кога `recv` врати `b''`."
+  },
+  "k": [
+   "целата јамка на нишката во `try`",
+   "`except (EOFError, ConnectionError):`",
+   "`with l: del klienti[korime]` (само ако е регистриран)",
+   "`sc.close()`",
+   "кај UDP нема EOF → експлицитна `EXIT` порака"
+  ],
+  "a": "```python\ndef opsluziKlient(sc):\n    korime = None\n    try:\n        while True:\n            poraka = primi(sc).split('|', 2)\n            ...                                   # registracija postavuva korime\n    except (EOFError, ConnectionError):\n        with l:\n            if korime is not None and klienti.get(korime) is sc:\n                del klienti[korime]\n        print('Klientot', korime, 'se iskluchi.')\n        sc.close()\n```\n- Затворена TCP врска: `recv` враќа `b''`, а `recv_all` фрла `EOFError`. На Windows „убиен“ клиент често дава `ConnectionResetError`, кој е подкласа на `ConnectionError`.\n- `klienti.get(korime) is sc` спречува бришење на **нова** сесија со истото име.\n- **UDP** нема конекција, па серверот не може да дознае. Затоа клиентот праќа `EXIT` (ISPIT_1 Зад.1)."
+ },
+ {
+  "n": 915,
+  "s": 11,
+  "t": "Парсирање команди: split со maxsplit",
+  "q": "Клиентот праќа `MSG ana Здраво, како си?` и `BROADCAST текст со празни места`. Како серверот ги дели без да ја исече пораката?",
+  "h": {
+   "type": "Код-шаблон · протокол",
+   "ref": "ISPIT_0/ISPIT_1 Зад.1; ЛВ1 зад.5 (`split('|', 1)`)",
+   "f": "`split(' ', 2)` за MSG, `split(' ', 1)` за BROADCAST."
+  },
+  "k": [
+   "`delovi = poraka.split(' ', 2)` → `['MSG', korime, tekst]`",
+   "`split(' ', 1)` за BROADCAST",
+   "проверка на бројот делови пред индексирање",
+   "за `|` протоколи: `split('|', n)` кога последното поле е слободен текст"
+  ],
+  "a": "```python\ndelovi = poraka.split(' ', 2)\nif delovi[0] == 'MSG':\n    if len(delovi) < 3:\n        odgovor = 'GRESKA|Format: MSG <korime> <tekst>'\n    else:\n        dokogo, tekst = delovi[1], delovi[2]\nelif delovi[0] == 'BROADCAST':\n    tekst = poraka.split(' ', 1)[1] if ' ' in poraka else ''\nelif poraka == 'LIST':\n    pass\n```\n- `maxsplit` го ограничува бројот на сечења, па остатокот (текстот) останува цел.\n> **Честа грешка:** `poraka.split(' ')` и `delovi[2]`. Тоа го зема само **првиот збор** од текстот, а `IndexError` го урива серверот кога пораката е кратка."
+ },
+ {
+  "n": 916,
+  "s": 11,
+  "t": "Дозволи по улога во RPC функција",
+  "q": "Само „организатор“ смее да креира група. Напиши ја „стражата“ на почетокот на RPC функцијата во стилот на 2026 `aud7.py`.",
+  "h": {
+   "type": "Код-шаблон · улоги",
+   "ref": "2026 `aud7.py` L65-90 (поправено: `code/AV/konf_server.py`); ISPIT_3 Зад.2, ISPIT_1 Зад.2",
+   "f": "Редослед на проверки: постои → најавен → улога → состојба на ресурсот."
+  },
+  "k": [
+   "проверка `korime in korisnici` и `najaven`",
+   "проверка на улогата (точен стринг)",
+   "посебна порака за секоја причина",
+   "`return` во секоја гранка",
+   "улогата се зачувува при регистрација"
+  ],
+  "a": "```python\ndef kreiraj_grupa(korime, ime):\n    if korime not in korisnici or not korisnici[korime].najaven:\n        return \"Ne ste najaveni.\"\n    if korisnici[korime].pozicija not in ('organizator', 'menadzer'):\n        return \"Nemate privilegii.\"\n    if ime in grupi:\n        return \"Grupata postoi.\"\n    grupi[ime] = grupa(ime, korime)        # admin = koj ja kreiral\n    return \"Uspesno kreiravte grupa\"\n```\n- Дозволите ги проверува **серверот**. Клиентот може да биде изменет, па проверка само во менито не е доволна.\n> **Честа грешка:** различен стринг за улогата при регистрација и при проверка („администратор“ во текстот, `'menadzer'` во кодот на 2026 `aud7.py`). Валидирај ја улогата при регистрација."
+ },
+ {
+  "n": 917,
+  "s": 11,
+  "t": "Серверот враќа адреса на друг клиент (AV5 образец)",
+  "q": "Во P2P задача со TCP (без RPC) серверот враќа адреса на клиентот што има ресурс. Кој е протоколот и како клиентот го користи одговорот?",
+  "h": {
+   "type": "Код-шаблон · сервер-именик",
+   "ref": "AV5 = 2026 `aud4.py` L37-44 + `aud4_client.py` L66-82; ЛВ3 зад.2; ISPIT_3 Зад.1",
+   "f": "`'OK|ip|porta'` или `'Greska|...'`; клиентот `int(porta)`."
+  },
+  "k": [
+   "серверот чува `ime → (ip, porta)` на **слушачкиот** сокет",
+   "одговор `OK|ip|porta` или `Greska|опис`",
+   "клиент: `split('|')` и проверка на `[0]`",
+   "нов сокет `connect((ip, int(porta)))`",
+   "податоците одат клиент → клиент"
+  ],
+  "a": "```python\n# server\nwith l:\n    if data[1] in biblioteka:\n        odgovor = 'OK|' + biblioteka[data[1]][0] + '|' + biblioteka[data[1]][1]\n    else:\n        odgovor = 'Greska|Nema takva statija.'\nprati(sc, odgovor)\n\n# klient\nodgovor = primi(s).split('|')\nif odgovor[0] == 'OK':\n    s_p2p = socket(AF_INET, SOCK_STREAM)\n    s_p2p.connect((odgovor[1], int(odgovor[2])))   # portata stiga kako string\n```\n- Контролна (клиент ↔ сервер): „кој го има?“. Податочна (клиент ↔ клиент): самата содржина.\n> **Честа грешка:** да се врати `addr` од `accept()`. Тоа е ефемерната порта на сокетот кон серверот, не слушачката порта на клиентот."
+ },
+ {
+  "n": 918,
+  "s": 11,
+  "t": "HTTP GET преку TCP сокет",
+  "q": "Напиши рачно HTTP GET барање преку TCP сокет до порта 80 и прочитај го целиот одговор. Зошто е потребно `Connection: close`?",
+  "h": {
+   "type": "Код-шаблон · апликациски протокол над TCP",
+   "ref": "2026 `http_get.py`; P1_01 (HTTP над TCP)",
+   "f": "Барањето завршува со празен ред `\\r\\n\\r\\n`; читај додека `recv` не врати `b''`."
+  },
+  "k": [
+   "`connect((HOST, 80))`",
+   "барање `GET / HTTP/1.1\\r\\nHost: ...\\r\\nConnection: close\\r\\n\\r\\n`",
+   "`sendall(request.encode())`",
+   "јамка `recv` до празен резултат",
+   "`Connection: close` → серверот ја затвора врската, па јамката завршува"
+  ],
+  "a": "```python\nfrom socket import *\n\nHOST, PORT, MAX = 'example.com', 80, 4096\ns = socket(AF_INET, SOCK_STREAM)\ns.connect((HOST, PORT))\nrequest = (\"GET / HTTP/1.1\\r\\n\"\n           f\"Host: {HOST}\\r\\n\"\n           \"Connection: close\\r\\n\"\n           \"\\r\\n\")\ns.sendall(request.encode())\nwhile True:\n    ans = s.recv(MAX)\n    if not ans:\n        break\n    print(ans.decode(errors='ignore'))\ns.close()\n```\n- HTTP е **текстуален** апликациски протокол над TCP. Празниот ред го завршува заглавјето.\n- Без `Connection: close` HTTP/1.1 ја држи врската отворена (keep-alive), па `recv` блокира и јамката не завршува.\n- Во Wireshark: capture filter `port 80`."
+ },
+ {
+  "n": 919,
+  "s": 11,
+  "t": "MultiCall и introspection кај XML-RPC",
+  "q": "Што прават `register_introspection_functions()` и `register_multicall_functions()`? Покажи употреба кај клиентот.",
+  "h": {
+   "type": "Код-шаблон · RPC",
+   "ref": "AV6 = 2026 `aud5.py` + `aud5_client.py`",
+   "f": "`proxy.system.listMethods()`, `client.MultiCall(proxy)`."
+  },
+  "k": [
+   "introspection: `system.listMethods()`, `system.methodHelp(ime)` (docstring)",
+   "MultiCall: повеќе повици во **едно** HTTP барање",
+   "`multicall = client.MultiCall(proxy)` → повици → `multicall()` враќа итератор",
+   "серверот мора да ги регистрира двете"
+  ],
+  "a": "```python\nimport xmlrpc.client as client\n\nproxy = client.ServerProxy('http://127.0.0.1:12345', allow_none=True)\nfor ime in proxy.system.listMethods():\n    print(ime, '-', proxy.system.methodHelp(ime))   # docstring od funkcijata\n\nmulticall = client.MultiCall(proxy)\nmulticall.addition(2, 3, 5, 8)\nmulticall.addition('a', 'b', 'c')\nmulticall.quadratic(2, -4, 0)\nfor ans in multicall():          # 18, 'abc', [0.0, 2.0] - edno mrezhno baranje\n    print(ans)\n```\n- MultiCall ја намалува латенцијата: N повици = 1 round-trip.\n- `addition('a','b','c')` враќа `'abc'`, бидејќи `reduce(operator.add, ...)` работи и со стрингови (проверено)."
+ },
+ {
+  "n": 920,
+  "s": 11,
+  "t": "Контролна наспроти податочна комуникација",
+  "q": "Во задача „P2P клиент-сервер со TCP и RPC“ класифицирај ги операциите: регистрација, најава, креирање група, барање адреса, порака до корисник, порака до група, одјава. Зошто е тоа поделено така?",
+  "h": {
+   "type": "Концепт · дизајн на Зад.2",
+   "ref": "AV7 текст на задачата; 2026 `aud6.py` L1-9; ISPIT_0 Зад.2",
+   "f": "Сè што менува/чита состојба на серверот = RPC; сè што носи содржина меѓу клиенти = TCP P2P."
+  },
+  "k": [
+   "контролна (RPC): регистрација, најава, одјава, групи, барање адреса",
+   "податочна (TCP P2P): порака до корисник и до група",
+   "серверот никогаш не ја гледа содржината",
+   "предност: серверот не е тесно грло за податоците",
+   "клиентот мора да има слушачки сокет"
+  ],
+  "a": "| Операција | Тип | Преку |\n|---|---|---|\n| регистрација, најава, одјава | контролна | RPC (`proxy.registracija(...)`) |\n| креирај / приклучи / напушти група | контролна | RPC |\n| „каде е корисникот X?“ | контролна | RPC → враќа `[adresa, porta]` |\n| порака до корисник | податочна | TCP директно до X |\n| порака до група | податочна | TCP до секој член |\n\n- **Зошто:** серверот ја чува само состојбата (именик). Податоците не минуваат низ него, па тој не е тесно грло и не е единствена точка за пренос на содржината. Тоа е P2P моделот од P1_06.\n- Слично GFS: Master дава само метаподатоци, а chunkserver-ите ги даваат податоците."
+ }
+]

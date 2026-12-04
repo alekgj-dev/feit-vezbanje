@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" width="720" height="340">
+<rect width="720" height="340" fill="#ffffff" rx="14"/>
+<style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; fill: #1d1d1f; }
+  .ttl { font-size: 16px; font-weight: 700; }
+  .sub { font-size: 12px; fill: #6e6e73; }
+  .lbl { font-size: 12.5px; font-weight: 600; }
+  .sm  { font-size: 11px; fill: #3a3a3c; }
+  .mth { font-family: "Times New Roman", Georgia, serif; font-style: italic; font-size: 14px; font-weight: 700; }
+  .ax  { stroke: #3a3a3c; stroke-width: 1.5; fill: none; }
+  .grd { stroke: #e5e5ea; stroke-width: 1; stroke-dasharray: 4 3; }
+  .box { rx: 10; ry: 10; stroke-width: 1.6; }
+</style>
+
+  <text x="360" y="26" text-anchor="middle" class="ttl">Случаен вектор (X, Y) на 0 &lt; x &lt; y &lt; 1 и Z = Y − X (Гл. 4.2–4.3, стр. 199, 218)</text>
+  <!-- Unit square reference -->
+  <rect x="80" y="60" width="220" height="220" fill="none" stroke="#d2d2d7" stroke-dasharray="4 3"/>
+  <!-- F_Z(z) shaded blue -->
+  <polygon points="80,280 300,60 212.0,60 80,192.0" fill="#0071e3" fill-opacity="0.22" stroke="#0071e3" stroke-width="1.8"/>
+  <!-- Complement triangle T_z shaded red -->
+  <polygon points="80,192.0 212.0,60 80,60" fill="#ff3b30" fill-opacity="0.18" stroke="#d70015" stroke-width="1.8"/>
+  <!-- Main triangle outline -->
+  <polygon points="80,280 300,60 80,60" fill="none" stroke="#1d1d1f" stroke-width="2"/>
+  <!-- Moving line y = x + z -->
+  <line x1="80" y1="192.0" x2="212.0" y2="60" stroke="#d70015" stroke-width="2.4"/>
+  <!-- Vertical/Horizontal slice hint -->
+  <line x1="80" y1="115.0" x2="245.0" y2="115.0" stroke="#5649b8" stroke-width="2" stroke-dasharray="4 2"/>
+  <circle cx="245.0" cy="115.0" r="3.5" fill="#5649b8"/>
+  <!-- Axes -->
+  <line x1="65" y1="280" x2="325" y2="280" class="ax"/>
+  <line x1="80" y1="295" x2="80" y2="44" class="ax"/>
+  <text x="328" y="284" class="mth">x</text>
+  <text x="72" y="42" class="mth">y</text>
+  <text x="70" y="294" class="sm">0</text>
+  <text x="300" y="296" text-anchor="middle" class="sm">1</text>
+  <text x="70" y="64" text-anchor="end" class="sm">1</text>
+  <text x="72" y="196.0" text-anchor="end" class="lbl" fill="#d70015">z</text>
+  <text x="212.0" y="52" text-anchor="middle" class="lbl" fill="#d70015">1−z</text>
+  <text x="128.4" y="95.20000000000002" text-anchor="middle" class="lbl" fill="#d70015">T_z</text>
+  <text x="179.0" y="159.0" text-anchor="middle" class="lbl" fill="#0058b0">Y − X ≤ z</text>
+  <text x="238.4" y="181.0" class="sm">y = x</text>
+
+  <!-- Right cheat-sheet -->
+  <rect x="366" y="50" width="336" height="252" class="box" fill="#f8f9fb" stroke="#d2d2d7"/>
+  <text x="384" y="76" class="lbl" fill="#5649b8">1) Граници за маргинали (хоризонтален пресек):</text>
+  <text x="384" y="98" class="mth">f_Y(y) = ∫₀ʸ f_XY(x, y) dx   (0 &lt; y &lt; 1)</text>
+  <text x="384" y="120" class="mth">f_X(x|y) = f_XY(x, y) / f_Y(y),  0 &lt; x &lt; y</text>
+
+  <text x="384" y="156" class="lbl" fill="#0058b0">2) CDF за Z = Y − X (трик со комплемент!):</text>
+  <text x="384" y="178" class="sm">Наместо да делиш трапез на 2 интеграли, интегрирај</text>
+  <text x="384" y="196" class="sm">по малиот црвен триаголник T_z (0 &lt; x &lt; 1−z, x+z &lt; y &lt; 1):</text>
+  <rect x="384" y="210" width="300" height="44" rx="8" fill="#eef5ff" stroke="#0071e3" stroke-width="1.2"/>
+  <text x="534" y="237" text-anchor="middle" class="mth" fill="#0058b0">F_Z(z) = 1 − ∫₀¹⁻ᶻ ∫ₓ₊ᶻ¹ f_XY(x, y) dy dx</text>
+  <text x="384" y="280" class="sub">Секогаш провери: F_Z(0) = 0 и F_Z(1) = 1!</text>
+
+</svg>
