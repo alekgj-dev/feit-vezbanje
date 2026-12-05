@@ -499,6 +499,9 @@ html:has(dialog[open]){overflow:hidden}
 /* keep the scrollbar inside the rounded corners: top/bottom borders in the panel's own color push the scroll area in */
 @media(min-width:861px){.pomo{border-top:18px solid var(--card);border-bottom:18px solid var(--card);padding-top:2px;padding-bottom:2px}}
 .dlg{border-top:18px solid var(--card);border-bottom:18px solid var(--card);padding-top:max(2px,calc(clamp(20px,3vw,30px) - 18px));padding-bottom:max(2px,calc(clamp(20px,3vw,30px) - 18px))}
+/* calendar day: a real circle, number centered, the other-subject dot sits under it */
+.kday{width:36px;height:36px;justify-self:center;position:relative;display:grid;place-items:center;gap:0}
+.kday i{position:absolute;left:50%;bottom:3px;transform:translateX(-50%)}
 </style>
 </head>
 <body>
