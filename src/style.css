@@ -153,6 +153,7 @@ dialog::backdrop{background:#0000004d;backdrop-filter:blur(6px)}
 .banner{background:var(--red);color:#fff;border-radius:12px;padding:10px 14px;margin:12px 0 0;font-weight:600}
 .seg button svg{display:none}
 .tban{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:color-mix(in srgb,var(--blue) 10%,var(--card));border-radius:18px;padding:14px 16px;margin:0 0 16px}
+.tban.lag{background:color-mix(in srgb,var(--orange) 14%,var(--card))}.tban.lag>div{flex:1 1 280px}
 .tban b{display:block;font-size:15px}.tban span{font-size:14px;color:var(--mute)}
 .calv{display:grid;gap:22px}
 .mh{font-size:17px;font-weight:600;margin:0 0 8px}

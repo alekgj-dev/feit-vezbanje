@@ -146,6 +146,13 @@ function newQuota(){const d=S.set.exam?daysTo(S.set.exam):null;if(!S.set.autoNew
 function quotaNote(){const d=S.set.exam?daysTo(S.set.exam):null;if(d===null)return'Постави датум на '+X.exd+' за автоматски број.';if(d<0)return'Датумот е поминат.';
   const rem=PL().filter(n=>!S.cards[n]||S.cards[n].s==='new').length;if(!rem)return'Сите '+X.its+' од планот се започнати: остануваат само повторувања.';
   return d<=1?''+X.Exd+' е '+(d?'утре':'денес')+': сите '+rem+' преостанати '+X.its+' денес (Cram mode).':newQuota()+' на ден: '+rem+' незапочнати'+(S.newDone?' + '+S.newDone+' започнати денес':'')+' '+X.its+', поделени на '+(d-1)+(d-1===1?' ден':' дена')+' (последниот ден е само за повторување).'}
+/* Рачно does not catch up after skipped days: say so when the plan can no longer be finished before the exam (Автоматски always fits) */
+function behind(){if(S.set.autoNew||S.set.cram)return null;const d=S.set.exam?daysTo(S.set.exam):null;if(d===null||d<2)return null;
+  const npd=S.set.newPerDay,rem=PL().filter(n=>!S.cards[n]||S.cards[n].s==='new').length,days=1+Math.ceil(Math.max(0,rem-Math.max(0,npd-S.newDone))/npd);
+  return days>d-1?{rem,days:d-1,need:Math.ceil((rem+S.newDone)/(d-1))}:null}
+const behindNote=b=>'Остануваат '+b.rem+' незапочнати '+X.its+' и '+b.days+(b.days===1?' ден':' дена')+' за нови: потребни се '+b.need+' на ден, а сега се '+S.set.newPerDay+'.';
+const behindBanner=()=>{const b=behind();return b?'<div class="tban lag"><div><b>Нема да стигнеш сè до '+X.exd+'</b><span>'+esc(behindNote(b))+' Препорачано: „Автоматски“ сам го зголемува бројот кога ќе пропуштиш ден.</span></div><button class="b pri sm" data-act="autonew">Вклучи Автоматски</button></div>':''};
+const manualNote=()=>{const b=behind();return b?behindNote(b)+' Препорачано: Автоматски.':'Рачно: '+S.set.newPerDay+' нови '+X.its+' на ден. Ако пропуштиш ден, бројот не се зголемува. Препорачано: Автоматски.'};
 const doneToday=()=>PL().filter(n=>(S.cards[n]||{}).cd===today()).length;
 function weight(n){const c=S.cards[n];if(!c||c.s==='new')return 2.5;const r=retr(c),lg=c.g[c.g.length-1]||3;return .35+3*(1-r)+.6*c.l+((c.D||5)>7?.8:0)+(lg<=2?1:0)}
 function pick(k,wt,pool0){const pool=pool0?[...pool0]:S.set.pick&&!S.set.testAll?PL():D.questions.map(q=>q.n),out=[],sc={};
@@ -288,7 +295,7 @@ function focusBar(){if(!SUB.tracks)return'';const t=foc();return'<div class="mod
 function renderLearn(){const el=$('#v-learn');if(!S.set.planned||L.plan)return renderPlan();planSide(false);paintHead();if(D)paintSide();
   const ex=daysTo(S.set.exam),side=S.set.side===false?'<button class="b sm pbtn" data-act="toggleside" aria-label="Прикажи панел со напредок"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/></svg><span>Панел</span></button>':'';
   if(CM&&!L.cur){el.innerHTML='<div class="panel"><h2>Готово за денес</h2><p>Помина '+CM.total+' картички од сите предмети. Слабите ќе се вратат порано, добрите подоцна.</p><div class="btns"><button class="b pri" data-act="cmend">Сите предмети</button></div></div>';return}
-  const head=CM?cmHead(side):'<div class="modebar"><div class="seg" role="group" aria-label="Распоред"><button data-mode="0" aria-pressed="'+!S.set.cram+'">Повеќе дена</button><button data-mode="1" aria-pressed="'+!!S.set.cram+'">Cram mode</button></div><button class="b sm" data-act="plan">'+NP()+' '+X.its+''+(S.set.exam?' · '+X.ex+' '+DMY(S.set.exam):'')+' · промени</button>'+(D.intros.length?'<button class="b sm" data-act="intros">Концепти</button>':'')+(SUB.tables?'<button class="b sm" data-act="tables">Таблици (Φ, t, χ²)</button>':'')+sheetBtn('b sm')+side+'</div>'+focusBar()+testBanner()+(!S.set.cram&&ex!==null&&ex>=0&&ex<=1?'<p class="note" style="margin:-6px 0 14px">'+X.Exd+' е '+(ex?'утре':'денес')+': „Cram mode“ ќе ти помогне повеќе.</p>':'');
+  const head=CM?cmHead(side):'<div class="modebar"><div class="seg" role="group" aria-label="Распоред"><button data-mode="0" aria-pressed="'+!S.set.cram+'">Повеќе дена</button><button data-mode="1" aria-pressed="'+!!S.set.cram+'">Cram mode</button></div><button class="b sm" data-act="plan">'+NP()+' '+X.its+''+(S.set.exam?' · '+X.ex+' '+DMY(S.set.exam):'')+' · промени</button>'+(D.intros.length?'<button class="b sm" data-act="intros">Концепти</button>':'')+(SUB.tables?'<button class="b sm" data-act="tables">Таблици (Φ, t, χ²)</button>':'')+sheetBtn('b sm')+side+'</div>'+focusBar()+testBanner()+behindBanner()+(!S.set.cram&&ex!==null&&ex>=0&&ex<=1?'<p class="note" style="margin:-6px 0 14px">'+X.Exd+' е '+(ex?'утре':'денес')+': „Cram mode“ ќе ти помогне повеќе.</p>':'');
   if(!L.cur&&S.set.cram){el.innerHTML=head+'<div class="panel"><h2>Сите '+NP()+' '+X.its+' се готови за денес</h2><p>'+X.Each+' го знаеше со „Лесно“ или двапати „Добро“. Сега провери се со пробен тест, или помини уште еден круг.</p><div class="btns"><button class="b pri" data-act="tab-test">Пробен тест</button><button class="b" data-act="round">Уште еден круг</button><button class="b" data-act="weak">Вежбај 10 најслаби</button></div></div>';return}
   if(!L.cur){el.innerHTML=head+'<div class="panel"><h2>Готово за сега</h2><p>Нема повеќе картички што се на ред'+(foc()?' во фокусот „'+esc(foc().name)+'“ (смени на „Мешано“ за другите)':'')+'. Картичките што ги знаеш добро ќе се вратат подоцна, а слабите почесто.</p><div class="btns"><button class="b pri" data-act="weak">Вежбај 10 најслаби</button><button class="b" data-act="more">Уште 5 нови '+X.its+'</button><button class="b" data-act="tab-test">Пробен тест</button></div></div>';return}
   const q=Q[L.cur.n],cd=cardOf(q.n),read=L.cur.p==='read',intro=L.cur.p==='intro';
@@ -449,8 +456,8 @@ function renderSet(){const el=$('#v-set'),s=S.set,tp=testPlan(),thm=getT()||'',d
     srow('Датум на '+X.exd+'',dx===null?'Без датум нема распоред по денови ни задолжителни тестови.':dx<0?'Датумот е поминат.':dx===0?'Денес.':dx===1?'Утре.':'За '+dx+' дена.',dateHTML('sex',s.exam))+
     srow(''+X.Its+' во планот','Со промена на планот се менуваат новите '+X.its+' на ден и тестовите.','<button class="b sm" data-act="plan">'+NP()+' од '+NQ()+' · промени</button>')+'</div>'+
   '<div class="sgh">Распоред</div><div class="sgrp">'+
-    srow('Нови '+X.its+' на ден',s.autoNew?'Автоматски: незапочнатите '+X.its+' се делат на деновите до '+X.exd+'.':'Рачно: ист број секој ден.',segHTML('sauto',[[1,'Автоматски'],[0,'Рачно']],s.autoNew?1:0,'Нови '+X.its+' на ден'))+
-    (s.autoNew&&s.exam?srow('Денес',{id:'qnote',t:esc(quotaNote())},'<span class="bigv">'+newQuota()+'<small>нови</small></span>'):srow('Број на ден',{id:'qnote',t:esc(s.autoNew?quotaNote():'Рачно: '+s.newPerDay+' нови '+X.its+' на ден.')},numHTML('snew',s.newPerDay,1,NQ(),1)))+
+    srow('Нови '+X.its+' на ден',s.autoNew?'Автоматски: незапочнатите '+X.its+' се делат на деновите до '+X.exd+'.':'Рачно: ист број секој ден, без надоместување за пропуштени денови. Препорачано: Автоматски.',segHTML('sauto',[[1,'Автоматски'],[0,'Рачно']],s.autoNew?1:0,'Нови '+X.its+' на ден'))+
+    (s.autoNew&&s.exam?srow('Денес',{id:'qnote',t:esc(quotaNote())},'<span class="bigv">'+newQuota()+'<small>нови</small></span>'):srow('Број на ден',{id:'qnote',t:esc(s.autoNew?quotaNote():manualNote())},numHTML('snew',s.newPerDay,1,NQ(),1)))+
     srow('Прашај по колку картички','Тоа што е ново прочитано се враќа за присетување по толку други картички.',numHTML('sgap',s.gap,1,10,1))+
     (SUB.tracks&&SUB.tracks.length>1?srow('Мешано учење','Во фокус „Мешано“: по колку картички '+esc(SUB.tracks[0].name.toLowerCase())+' доаѓа една од '+esc(SUB.tracks.slice(1).map(x=>'„'+x.name+'“').join(', '))+'. Ги кине долгите низи теорија.',segHTML('smix',[[2,'2'],[3,'3'],[4,'4'],[6,'6']],mixN(),'Мешано учење')):'')+
     srow('Целно паметење','Колку сигурно сакаш да се сетиш кога '+X.sdef+' ќе се врати. 90% е препорачано (FSRS); 95% значи околу двојно почести повторувања, 85% поретки.',segHTML('sret',[[.85,'85%'],[.9,'90%'],[.95,'95%']],s.ret||.9,'Целно паметење'))+
@@ -608,6 +615,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(a==='stest')return startDue();
   if(a==='opendrawer')return drawer(true);
   if(a==='hideside'&&drawerOn())return drawer(false);
+  if(a==='autonew'){S.set.autoNew=true;save();buildLearn();return}
   if(a==='hideside'||a==='toggleside'){S.set.side=a==='hideside'?false:S.set.side===false;save();planSide(false);if(view==='learn')renderLearn();if(S.set.side!==false){const e=$('#side');e.classList.remove('enter');void e.offsetWidth;e.classList.add('enter')}return}
   if(a==='tab-sched')return show('sched');
   if(t.dataset.g)return gradeLearn(+t.dataset.g);
@@ -662,7 +670,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 document.addEventListener('change',e=>{const t=e.target;
   if(t.closest('#lkeys'))markSug('lkeys','#v-learn .grades');
   if(t.closest('.keys')&&t.closest('#v-test')){tscore(+t.closest('.keys').id.slice(1));saveTest()}
-  if(t.id==='snew'){S.set.newPerDay=Math.max(1,Math.min(NQ(),+t.value||10));L={q:[],cur:null,shown:false,write:false};save();const q=$('#qnote');if(q)q.textContent='Рачно: '+S.set.newPerDay+' нови '+X.its+' на ден.'}
+  if(t.id==='snew'){S.set.newPerDay=Math.max(1,Math.min(NQ(),+t.value||10));L={q:[],cur:null,shown:false,write:false};save();const q=$('#qnote');if(q)q.textContent=manualNote()}
   if(t.id==='sgap'){S.set.gap=Math.max(1,Math.min(10,+t.value||3));save()}
   if(t.id==='sex'){if(S.set.exam!==t.value||!S.set.start)S.set.start=today();S.set.exam=t.value;const d=daysTo(t.value);if(d!==null&&d>=0)S.set.cram=d<=1;L={q:[],cur:null,shown:false,write:false};save();renderSet()}
   if(t.id==='tbp'||t.id==='texam'){S.set[t.id]=t.value;save();renderTest()}
