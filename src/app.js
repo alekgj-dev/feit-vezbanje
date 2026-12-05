@@ -269,10 +269,9 @@ function examOdds(sel){const N=NQ(),b=finalBP();let dist=[1],m=0,ex=0;
   else{m=Math.min(S.set.n||SUB.test.n,N);const k=sel.size;ex=m*k/N;dist=Array.from({length:m+1},(_,j)=>comb(k,j)*comb(N-k,m-j)/comb(N,m))}
   return{m,ex,all:dist[m]||0,atl:(dist[m]||0)+(m?dist[m-1]||0:0)}}
 function planSide(on){on=on||(S&&S.set.side===false);$('#layout').classList.toggle('solo',on);$('#side').classList.toggle('hide',on)}
-function renderPlan(){const el=$('#v-learn');planSide(true);$('#ttl').textContent='Твој план';$('#sub').textContent='Датум и обем, па почнуваме.';
-  if(!P)P={exam:S.set.exam||'',sel:new Set(S.set.pick||D.questions.map(q=>q.n))};
-  el.innerHTML='<div class="panel plan"><h2>Што полагаш?</h2><div style="margin-bottom:24px">'+etypeHTML('etp3')+'</div><h2>Кога е '+X.exd+'?</h2><div class="row"><div><label>Датум</label>'+dateHTML('pex',P.exam)+'</div><div class="btns" style="margin:0">'+[[0,'Денес'],[1,'Утре'],[3,'За 3 дена'],[7,'За недела']].map(([d,t])=>'<button class="b sm" data-pq="'+d+'">'+t+'</button>').join('')+'</div></div>'+
-    '<h2 style="margin-top:28px">Колку од материјалот сакаш да покриеш?</h2><div class="pct"><input id="ppct" type="range" min="10" max="100" step="5" aria-label="Процент од материјалот"><b id="pout"></b></div><p class="note" id="pstat"></p>'+
+function renderPlan(){const el=$('#v-learn');planSide(true);$('#ttl').textContent='Твој план';$('#sub').textContent='Обем на материјалот, па почнуваме.';
+  if(!P)P={sel:new Set(S.set.pick||D.questions.map(q=>q.n))};P.exam=S.set.exam||'';
+  el.innerHTML='<div class="panel plan">'+whereHTML()+'<h2>Колку од материјалот сакаш да покриеш?</h2><div class="pct"><input id="ppct" type="range" min="10" max="100" step="5" aria-label="Процент од материјалот"><b id="pout"></b></div><p class="note" id="pstat"></p>'+
     '<details class="qpick"><summary id="psel"></summary><p class="note">'+X.Def+' се избрани рамномерно од сите делови'+(D.questions.some(q=>q.pr)?', прво Priority A, па B':'')+'. Можеш да ги смениш.</p><div id="plist">'+D.sections.map((s,i)=>'<div class="note" style="margin-top:10px">'+esc(s.replace(/,.*$/,''))+'</div>'+D.questions.filter(q=>q.s===i).map(q=>'<label class="pq"><input type="checkbox" data-pn="'+q.n+'"><span>'+q.n+'. '+qTl(q)+(q.pr==='B'?' <small class="note">(B)</small>':'')+'</span></label>').join('')).join('')+'</div></details>'+
     '<div class="psum" id="psum"></div><div class="btns"><button class="b pri" data-act="plango">Започни</button>'+(S.set.planned?'<button class="b" data-act="plancancel">Откажи</button>':'')+'</div></div>';
   $('#ppct').value=Math.round(P.sel.size/NQ()*20)*5;paintPlan()}
@@ -362,7 +361,7 @@ function renderSched(){const el=$('#v-sched'),td=today(),ex=S.set.exam,dx=daysTo
     if(!SEL||SEL<from||SEL>to)SEL=td;
   const tod=fc[0]||{nw:0,rv:0},due=dueTest(),done=tp.filter(t=>isDone(t)).length;
   let h='<div class="panel etp"><div><h3>'+X.Ex+(S.set.exam?' на '+dLabel(S.set.exam):' без датум')+'</h3><p class="note">Видот ги менува текстовите и завршниот тест. Напредокот останува.</p></div>'+etypeHTML('etp1')+'</div><div class="stats"><div class="stat"><div class="big">'+(S.set.cram?NP()-doneToday():tod.nw+tod.rv)+'</div>'+(S.set.cram?''+X.its+' денес (Cram)':'картички денес · '+tod.nw+' нови')+'</div><div class="stat"><div class="big">≈'+hm(estMin(S.set.cram?NP()-doneToday():tod.nw,S.set.cram?0:tod.rv)*6e4+(due?due.min*6e4:0))+'</div>денес'+(due?' со тест':'')+'</div><div class="stat"><div class="big">'+done+'/'+tp.length+'</div>задолжителни тестови</div><div class="stat"><div class="big">'+(hasEx?dx:'–')+'</div>'+(hasEx?(dx===1?'ден до '+X.ex+'':'дена до '+X.ex+''):'нема датум')+'</div></div>';
-  if(!hasEx)h+='<div class="tban"><div><b>Нема датум на '+X.exd+'</b><span>Со датум, новите '+X.its+', повторувањата и задолжителните тестови се распоредуваат до испитот.</span></div><button class="b pri sm" data-act="plan">Постави план</button></div>';
+  if(!hasEx)h+='<div class="tban"><div><b>Нема датум на '+X.exd+'</b><span>Со датум, новите '+X.its+', повторувањата и задолжителните тестови се распоредуваат до испитот.</span></div><button class="b pri sm" data-act="kade">Постави датум</button></div>';
   const ws=addD(from,-((new Date(from+'T00:00').getDay()+6)%7)),rng=MON[+from.slice(5,7)-1]===MON[+to.slice(5,7)-1]?MON[+to.slice(5,7)-1]:MON[+from.slice(5,7)-1]+' – '+MON[+to.slice(5,7)-1];let c='';
   for(let k=ws,g=0;g<400&&(k<=to||(new Date(k+'T00:00').getDay()+6)%7);k=addD(k,1),g++){const d=+k.slice(8),off=daysTo(k),inR=k>=from&&k<=to,lg=S.log[k],t=tmap[k],isEx=k===ex,lab=d===1||k===ws?d+' '+MON[+k.slice(5,7)-1].slice(0,3):d;
       if(!inR){c+='<span class="dc out"><b>'+lab+'</b></span>';continue}
@@ -632,7 +631,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(a==='cmend'){show('home');return scrollTo(0,0)}
   if(t.dataset.hday){HSEL=t.dataset.hday;return renderHome()}
   if(t.dataset.hm){HM=[HM[0]+Math.floor((HM[1]+ +t.dataset.hm)/12),(HM[1]+ +t.dataset.hm+12)%12];return renderHome()}
-  if(t.dataset.sub){subClose();return switchSubject(t.dataset.sub,{plan:t.dataset.plan==='1',day:t.dataset.go})}
+  if(t.dataset.sub){subClose();if(t.dataset.plan==='1'&&!(stateOf(t.dataset.sub).set||{}).exam&&!t.dataset.go)return openOnb({only:t.dataset.sub});return switchSubject(t.dataset.sub,{plan:t.dataset.plan==='1',day:t.dataset.go})}
   if(a==='rdet'){LS.set('study-detail',LS.get('study-detail')==='1'?'':'1');return renderStats()}
   if(a==='hint'){const m=$('#mine');if(m)L.draft=m.value;L.hint=!L.hint;L.hinted=true;return renderLearn()}
   if(a==='tables')return openTables();

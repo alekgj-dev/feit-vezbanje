@@ -67,7 +67,7 @@ function obCal(s,g){const d=stDate(g),td=today(),c=OB.cal[s.id]||(OB.cal[s.id]=d
     cells+='<button type="button" class="kday'+(on?' on':'')+(key===td?' tdy':'')+(past?' past':'')+'" data-obday="'+s.id+':'+key+'" aria-pressed="'+on+'" aria-label="'+esc(dLabel(key))+(others[key]?', рок по друг предмет':'')+'"'+(past?' disabled':'')+'>'+k+'<i'+(others[key]&&!on?' style="background:'+others[key]+'"':'')+'></i></button>'}
   return'<div class="kcal"><div class="kcalh"><b>'+MON_(m)+' '+y+'</b><button type="button" data-obcm="'+s.id+':-1" aria-label="Претходен месец">‹</button><button type="button" data-obcm="'+s.id+':1" aria-label="Следен месец">›</button></div>'+
     '<div class="kwd">'+['П','В','С','Ч','П','С','Н'].map(x=>'<i>'+x+'</i>').join('')+'</div><div class="kgrid">'+cells+'</div>'+
-    '<p class="note">'+(d?dLabel(d)+' · '+(daysTo(d)===0?'денес':daysTo(d)===1?'утре':'за '+daysTo(d)+' дена')+' · <button type="button" class="klink" data-obday="'+s.id+':">Без датум</button>':'Допри го денот.')+(Object.keys(others).length?' Точките се рокови по другите предмети.':'')+'</p></div>'}
+    '<p class="note">'+(d?dLabel(d)+' · '+(daysTo(d)===0?'денес':daysTo(d)===1?'утре':'за '+daysTo(d)+' дена')+' · <button type="button" class="klink" data-obday="'+s.id+':">Без датум</button>':'Допри го денот.')+(Object.keys(others).length?' Точките се рокови по другите предмети.':'')+'</p><div class="kquick">'+[[0,'Денес'],[1,'Утре'],[3,'За 3 дена'],[7,'За недела']].map(([n,t])=>{const x=new Date();x.setDate(x.getDate()+n);const k=x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());return'<button type="button" class="b sm" data-obday="'+s.id+':'+k+'" aria-pressed="'+(k===d)+'">'+t+'</button>'}).join('')+'</div></div>'}
 const MON_=m=>MONS[m];
 function obCard(s,sh){const g=OB.g[s.id],nd=nodeOf(g),w=wOf(s,stOf(g)),sc=scopeSecs(s,stOf(g));
   const vis=NODES.map((l,i)=>i).filter(i=>markOf(g,i)!=='skip');
@@ -82,6 +82,9 @@ function obCard(s,sh){const g=OB.g[s.id],nd=nodeOf(g),w=wOf(s,stOf(g)),sc=scopeS
     '<div class="kcols"><div><p class="kcap">КОГА Е '+esc(when.toUpperCase())+'?</p>'+obCal(s,g)+(sc?'<p class="note">Сега учиш само: '+sc.map(i=>esc(secS(s.sections[i]))).join(', ')+'.</p>':'')+'</div>'+
     '<div><p class="kcap">КОЛКУ ТИ Е ВАЖЕН?</p><div class="kimps">'+imp+'</div><div class="kshare">Денес добива <b>'+(sh[s.id]||0)+'%</b> од времето за учење.</div></div></div>')+'</section>'}
 const kres=(g,ok)=>{if(g.mode==='kol'){const k=kolIx(g);g.kols[k].res=ok?'pass':'fail';if(!ok){g.mode='ses';g.chance=1;g.date=''}else if(k===1)g.mode='done'}else if(g.mode==='ses'){if(ok)g.mode='done';else{g.chance=Math.min(3,(g.chance||1)+1);g.date=''}}};
+/* the plan screen shows where you are (from „Каде си“) instead of asking the exam type and date again */
+function whereHTML(){const g=normStage(S.set.stage),d=S.set.exam,nd=g.mode==='done'?5:g.mode==='ses'?1+(g.chance||1):kolIx(g),k=d?daysTo(d):null;
+  return'<div class="pwhere"><div><span class="note">Каде си</span><b>'+NODES[nd]+(d?' · '+esc(dLabel(d))+' · '+(k<0?'поминат':k===0?'денес':k===1?'утре':'за '+k+' дена'):' · без датум')+'</b></div><button class="b sm" data-act="kade">Смени</button></div>'}
 function obList(sh){return'<nav class="ksl" aria-label="Предмети">'+SUBS.filter(s=>OB.sel.includes(s.id)).map(s=>{const g=OB.g[s.id],nd=nodeOf(g),hot=nd===4;
   return'<button type="button" class="ksr'+(OB.open===s.id?' on':'')+'" data-obo="'+s.id+'" aria-current="'+(OB.open===s.id)+'"><span class="ksr1">'+sdot(s)+'<b>'+esc(s.name)+'</b><em class="'+(hot?'hot':'')+'">'+(nd===5?'✓':(sh[s.id]||0)+'%')+'</em></span><span class="ksr2">'+[0,1,2,3,4].filter(i=>markOf(g,i)!=='skip').map(i=>'<i class="'+(i<nd?'p '+markOf(g,i):i===nd?(hot?'h':'n'):'')+'"></i>').join('')+'<small class="'+(hot?'hot':'')+'">'+NODES[nd]+'</small></span></button>'}).join('')+'</nav>'}
 function paintOnb(){const c=$('#dlgc');let h;
@@ -145,6 +148,7 @@ function cmCardHTML(){const ls=cmLists(),ok=ls.filter(x=>x.ok),cr=ls.filter(x=>x
 /* ---------- events (app.js ignores these attributes) ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.act==='onb'){subClose();return openOnb()}
+  if(t.dataset.act==='kade'){subClose();return openOnb({only:SUB.id})}
   if(t.dataset.act==='cmall'){LS.set(BUDKEY,String(budget()?0:lastH()));return renderHome()}
   if(t.dataset.budd){const v=Math.max(15,Math.min(1440,(budget()||lastH())+ +t.dataset.budd));LS.set(BUDKEY,String(v));LS.set('study-budh',String(v));return renderHome()}
   if(t.dataset.act==='cmedit'){const i=document.createElement('input');i.className='cmin';i.inputMode='text';const cur=budget()||lastH();i.value=Math.floor(cur/60)+':'+pad(cur%60);const tip=document.createElement('span');tip.className='cmhint';tip.setAttribute('role','tooltip');tip.textContent='Напиши време: 2:30 · 90 мин · 1.5 ч';t.closest('.cmstep').appendChild(tip);i.setAttribute('aria-label','Колку време имаш (на пр. 2:30, 90 мин, 1.5 ч)');t.replaceWith(i);i.focus();i.select();
@@ -161,7 +165,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.dataset.obn){const[id,i]=t.dataset.obn.split(':'),g=OB.g[id];if(+i===5){if(!canPass(g)||g.mode==='done')return;OB.conf=id;return paintOnb()}OB.conf=null;setNode(g,+i);return paintOnb()}
   if(t.dataset.obok){const g=OB.g[t.dataset.obok];OB.conf=null;if(g.mode==='kol')g.kols[1].res='pass';g.mode='done';paintOnb();return celebrate()}
   if(t.dataset.obno){OB.conf=null;return paintOnb()}
-  if(t.dataset.obday!==undefined){const[id,d]=t.dataset.obday.split(':');setDate(OB.g[id],d||'');return paintOnb()}
+  if(t.dataset.obday!==undefined){const[id,d]=t.dataset.obday.split(':');setDate(OB.g[id],d||'');if(d)OB.cal[id]=[+d.slice(0,4),+d.slice(5,7)-1];return paintOnb()}
   if(t.dataset.obcm){const[id,st]=t.dataset.obcm.split(':'),c=OB.cal[id];c[1]+= +st;if(c[1]<0){c[1]=11;c[0]--}if(c[1]>11){c[1]=0;c[0]++}return paintOnb()}
   const pv=k=>{const[id,v]=t.dataset[k].split(':');return[OB.g[id],v]};
   if(t.dataset.obi){const[g,v]=pv('obi');g.imp=+v;return paintOnb()}});
