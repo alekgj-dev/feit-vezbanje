@@ -38,30 +38,52 @@ function editState(sub,fn){const cur=SUB.id;inSub(sub,()=>{fn();if(sub.id===cur)
 let OB=null;
 function openOnb(o){o=o||{};const mine=mySubs(),set=LS.get(MYKEY)!==null;
   const sel=o.only?[o.only]:set?mine.map(s=>s.id):SUBS.filter(s=>Object.keys(stateOf(s.id).cards||{}).length>0).map(s=>s.id);
-  OB={step:o.only?2:1,sel:sel.length?sel:SUBS.map(s=>s.id),open:o.only||null,only:!!o.only,g:{}};
+  OB={cal:{},step:o.only?2:1,sel:sel.length?sel:SUBS.map(s=>s.id),open:o.only||null,only:!!o.only,g:{}};
   /* no stage yet: start from what the plan already has (exam type and date), so nothing is lost */
   SUBS.forEach(s=>{const set=stateOf(s.id).set||{};if(set.stage){OB.g[s.id]=normStage(set.stage);return}
     const g=newStage(),ex=set.exam||'',kol=exW(s,{set}).n==='колоквиум';if(kol)g.kols[0].date=ex;else{g.mode='ses';g.date=ex}OB.g[s.id]=g});
   if(!OB.open)OB.open=OB.sel[0];paintOnb();if(!$('#dlg').open)$('#dlg').showModal()}
 const CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const obSeg=(lab,items)=>'<div class="obs" role="group" aria-label="'+lab+'">'+items.map(([attr,t,on,cls])=>'<button type="button" '+attr+' aria-pressed="'+!!on+'"'+(cls?' class="'+cls+'"':'')+'>'+t+'</button>').join('')+'</div>';
-function obCard(s){const g=OB.g[s.id],open=OB.open===s.id,st={set:{stage:g,exam:stDate(g),etype:g.mode==='kol'?'колоквиум':'испит'}},w=wOf(s,st),sc=scopeSecs(s,st);
-  let h='<div class="obc"><button type="button" class="obh" data-obo="'+s.id+'" aria-expanded="'+open+'">'+sdot(s)+'<span><b>'+esc(s.name)+'</b><small>'+esc(w.why)+'</small></span>'+(w.badge?'<em class="obb'+(w.hot?' hot':w.badge==='Низок приоритет'||w.done?' low':'')+'">'+w.badge+'</em>':'')+'</button>';
-  if(!open)return h+'</div>';
-  h+='<div class="obd">'+obSeg('Каде си',[['data-obm="'+s.id+':kol"','Колоквиуми',g.mode==='kol'],['data-obm="'+s.id+':ses"','Испитна сесија',g.mode==='ses'],['data-obm="'+s.id+':done"','Положен',g.mode==='done']]);
-  if(g.mode==='kol'){h+=g.kols.map((k,i)=>'<div class="obrow"><span>'+KOLS[i]+'</span><input type="date" aria-label="Датум: '+KOLS[i]+'" data-obd="'+s.id+':'+i+'" value="'+esc(k.date)+'"><select aria-label="Резултат: '+KOLS[i]+'" data-obr="'+s.id+':'+i+'">'+[['','Претстои'],['pass','Положен'],['fail','Паднат']].map(([v,t])=>'<option value="'+v+'"'+((k.res||'')===v?' selected':'')+'>'+t+'</option>').join('')+'</select></div>').join('');
-    h+='<p class="note">'+(sc?'Сега учиш само: '+sc.map(i=>esc(secS(s.sections[i]))).join(', ')+'.':'Ако паднеш еден колоквиум, целиот предмет оди во сесија.')+'</p>'}
-  if(g.mode==='ses')h+='<p class="obl2">Која шанса ти е оваа сесија?</p>'+obSeg('Шанса',[1,2,3].map(c=>['data-obch="'+s.id+':'+c+'"',c===3?'Последна':c+'. шанса',g.chance===c,c===3?'last':'']))+
-    '<div class="obrow"><span>Датум на испитот</span><input type="date" aria-label="Датум на испитот" data-obd="'+s.id+':s" value="'+esc(g.date)+'"></div>';
-  if(g.mode!=='done')h+='<p class="obl2">Колку ти е важен?</p>'+obSeg('Важност',[[1,'Ниска'],[2,'Нормална'],[3,'Висока']].map(([v,t])=>['data-obi="'+s.id+':'+v+'"',t,(g.imp||2)===v]));
-  return h+'</div></div>'}
+/* the path of a subject: 0 = 1. колоквиум, 1 = 2. колоквиум, 2–4 = 1./2./последна шанса во сесија, 5 = положен */
+const NSH=['1. кол.','2. кол.','1. шанса','2. шанса','Последна','Положен'];
+const NODES=['1. колоквиум','2. колоквиум','1. шанса','2. шанса','Последна шанса','Положен'];
+const nodeOf=g=>g.mode==='done'?5:g.mode==='ses'?1+(g.chance||1):kolIx(g);
+function setNode(g,i){if(i===5){g.mode='done';return}if(i>=2){g.mode='ses';g.chance=i-1;if(g.kols[0].res!=='fail'&&g.kols[1].res!=='fail')g.kols[kolIx(g)].res='fail';return}
+  g.mode='kol';g.kols[0].res=i===1?'pass':null;g.kols[1].res=null}
+function setDate(g,d){if(g.mode==='kol')g.kols[kolIx(g)].date=d;else if(g.mode==='ses')g.date=d}
+const MONS=['Јануари','Февруари','Март','Април','Мај','Јуни','Јули','Август','Септември','Октомври','Ноември','Декември'];
+const stOf=g=>({set:{stage:g,exam:stDate(g),etype:g.mode==='kol'?'колоквиум':'испит'}});
+function obShares(){const subs=SUBS.filter(s=>OB.sel.includes(s.id)),w=subs.map(s=>{const r=wOf(s,stOf(OB.g[s.id]));return r.done?0:r.w}),W=w.reduce((a,b)=>a+b,0)||1;const o={};subs.forEach((s,i)=>o[s.id]=Math.round(w[i]/W*100));return o}
+function obCal(s,g){const d=stDate(g),td=today(),c=OB.cal[s.id]||(OB.cal[s.id]=d?[+d.slice(0,4),+d.slice(5,7)-1]:[+td.slice(0,4),+td.slice(5,7)-1]),[y,m]=c;
+  const others={};SUBS.filter(x=>OB.sel.includes(x.id)&&x.id!==s.id).forEach(x=>{const k=stDate(OB.g[x.id]);if(k)others[k]=x.color});
+  const first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();let cells='';for(let i=0;i<first;i++)cells+='<span></span>';
+  for(let k=1;k<=n;k++){const key=y+'-'+pad(m+1)+'-'+pad(k),on=key===d,past=key<td;
+    cells+='<button type="button" class="kday'+(on?' on':'')+(key===td?' tdy':'')+(past?' past':'')+'" data-obday="'+s.id+':'+key+'" aria-pressed="'+on+'" aria-label="'+esc(dLabel(key))+(others[key]?', рок по друг предмет':'')+'"'+(past?' disabled':'')+'>'+k+'<i'+(others[key]&&!on?' style="background:'+others[key]+'"':'')+'></i></button>'}
+  return'<div class="kcal"><div class="kcalh"><b>'+MON_(m)+' '+y+'</b><button type="button" data-obcm="'+s.id+':-1" aria-label="Претходен месец">‹</button><button type="button" data-obcm="'+s.id+':1" aria-label="Следен месец">›</button></div>'+
+    '<div class="kwd">'+['П','В','С','Ч','П','С','Н'].map(x=>'<i>'+x+'</i>').join('')+'</div><div class="kgrid">'+cells+'</div>'+
+    '<p class="note">'+(d?dLabel(d)+' · '+(daysTo(d)===0?'денес':daysTo(d)===1?'утре':'за '+daysTo(d)+' дена')+' · <button type="button" class="klink" data-obday="'+s.id+':">Без датум</button>':'Допри го денот.')+(Object.keys(others).length?' Точките се рокови по другите предмети.':'')+'</p></div>'}
+const MON_=m=>MONS[m];
+function obCard(s,sh){const g=OB.g[s.id],nd=nodeOf(g),w=wOf(s,stOf(g)),sc=scopeSecs(s,stOf(g));
+  const path='<div class="kpath" role="group" aria-label="Каде си со предметот">'+NODES.map((l,i)=>{const cls=i<nd?'past':i===nd?(i===4?'now hot':'now'):'';
+    return'<button type="button" class="knode '+cls+'" data-obn="'+s.id+':'+i+'" aria-pressed="'+(i===nd)+'"><span>'+(i<nd?'✓':i===5?'★':'')+'</span><small><i class="kl">'+l+'</i><i class="ks1">'+NSH[i]+'</i></small></button>'}).join('')+'</div>';
+  const imp=[['Може да чека','ќе го полагам кога ќе стигнам'],['Нормално','како и другите'],['Мора да го положам','му давам предност']].map(([t,x],i)=>{const on=(g.imp||2)===i+1;
+    return'<button type="button" class="kimp" data-obi="'+s.id+':'+(i+1)+'" aria-pressed="'+on+'"><span class="kbars">'+[0,1,2].map(j=>'<i class="'+(j<=i?'f':'')+'"></i>').join('')+'</span><span><b>'+t+'</b><small>'+x+'</small></span></button>'}).join('');
+  const when=nd<2?NODES[nd]:'испитот';
+  return'<section class="ksd"><div class="ksh">'+sdot(s)+'<h3>'+esc(s.name)+'</h3>'+(w.badge?'<em class="obb'+(w.hot?' hot':w.badge==='Низок приоритет'||w.done?' low':'')+'">'+w.badge+'</em>':'')+'</div>'+
+    '<p class="kcap">ПАТОТ НА ПРЕДМЕТОТ</p>'+path+
+    (nd===5?'<p class="note">Честитки! Предметот повеќе не добива време во „Учи сè“.</p>':
+    '<div class="kcols"><div><p class="kcap">КОГА Е '+esc(when.toUpperCase())+'?</p>'+obCal(s,g)+(sc?'<p class="note">Сега учиш само: '+sc.map(i=>esc(secS(s.sections[i]))).join(', ')+'.</p>':'')+'</div>'+
+    '<div><p class="kcap">КОЛКУ ТИ Е ВАЖЕН?</p><div class="kimps">'+imp+'</div><div class="kshare">Денес добива <b>'+(sh[s.id]||0)+'%</b> од времето за учење.</div></div></div>')+'</section>'}
+function obList(sh){return'<nav class="ksl" aria-label="Предмети">'+SUBS.filter(s=>OB.sel.includes(s.id)).map(s=>{const g=OB.g[s.id],nd=nodeOf(g),hot=nd===4;
+  return'<button type="button" class="ksr'+(OB.open===s.id?' on':'')+'" data-obo="'+s.id+'" aria-current="'+(OB.open===s.id)+'"><span class="ksr1">'+sdot(s)+'<b>'+esc(s.name)+'</b><em class="'+(hot?'hot':'')+'">'+(nd===5?'✓':(sh[s.id]||0)+'%')+'</em></span><span class="ksr2">'+[0,1,2,3,4].map(i=>'<i class="'+(i<nd?'p':i===nd?(hot?'h':'n'):'')+'"></i>').join('')+'<small class="'+(hot?'hot':'')+'">'+NODES[nd]+'</small></span></button>'}).join('')+'</nav>'}
 function paintOnb(){const c=$('#dlgc');let h;
   if(OB.step===1){h='<div class="ob"><p class="obk">'+(LS.get(MYKEY)===null?'ДОБРЕДОЈДЕ ВО ВЕЖБАЊЕ · ЧЕКОР 1 ОД 2':'ЧЕКОР 1 ОД 2')+'</p><h2>Кои предмети ги имаш?</h2><p class="note">Ќе ги гледаш само овие. Можеш да ги смениш подоцна во Поставки.</p><div class="obl">'+
     SUBS.map(s=>{const on=OB.sel.includes(s.id),n=lOf(s.id).length;return'<button type="button" class="obr" data-obt="'+s.id+'" aria-pressed="'+on+'">'+sdot(s)+'<span><b>'+esc(s.name)+'</b><small>'+n+' '+(s.math?'задачи':'прашања')+'</small></span><i class="obx">'+CHK+'</i></button>'}).join('')+
     '</div><div class="btns"><button class="b pri" data-ob="next"'+(OB.sel.length?'':' disabled')+'>Понатаму со '+OB.sel.length+' '+(OB.sel.length===1?'предмет':'предмети')+'</button></div></div>'}
-  else{const subs=SUBS.filter(s=>OB.sel.includes(s.id));h='<div class="ob">'+(OB.only?'':'<p class="obk">ЧЕКОР 2 ОД 2</p>')+'<h2>'+(OB.only?'Каде си со предметот?':'Каде си со секој предмет?')+'</h2><p class="note">Од ова зависи колку време му дава „Учи сè за денес“. Последна шанса добива најмногу.</p>'+subs.map(obCard).join('')+
+  else{const subs=SUBS.filter(s=>OB.sel.includes(s.id));h='<div class="ob">'+(OB.only?'':'<p class="obk">ЧЕКОР 2 ОД 2</p>')+'<h2>'+(OB.only?'Каде си со предметот?':'Каде си со предметите?')+'</h2><p class="note">Допри каде си на патот. Од ова зависи колку време добива секој предмет.</p>'+(()=>{const sh=obShares(),cur=subs.find(x=>x.id===OB.open)||subs[0];OB.open=cur.id;return'<div class="ks'+(OB.only?' one':'')+'">'+(OB.only?'':obList(sh))+obCard(cur,sh)+'</div>'})()+
     '<div class="btns">'+(OB.only?'':'<button class="b" data-ob="back">Назад</button>')+'<button class="b pri" data-ob="done">Готово</button></div></div>'}
-  c.innerHTML=h}
+  c.innerHTML=h;$('#dlg').classList.toggle('wide',OB.step===2)}
 function obDone(){if(!OB.only)LS.set(MYKEY,JSON.stringify(OB.sel));
   SUBS.filter(s=>OB.sel.includes(s.id)).forEach(s=>editState(s,()=>{S.set.stage=OB.g[s.id];stageSync()}));
   OB=null;$('#dlg').close();if(!mySubs().some(s=>s.id===SUB.id))enterSub(mySubs()[0]);
@@ -118,12 +140,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.dataset.ob==='next'){if(!OB.sel.length)return;OB.step=2;if(!OB.sel.includes(OB.open))OB.open=OB.sel[0];paintOnb();return $('#dlg').scrollTo?.(0,0)}
   if(t.dataset.ob==='back'){OB.step=1;return paintOnb()}
   if(t.dataset.ob==='done')return obDone();
-  if(t.dataset.obo){OB.open=OB.open===t.dataset.obo?null:t.dataset.obo;return paintOnb()}
+  if(t.dataset.obo){OB.open=t.dataset.obo;return paintOnb()}
+  if(t.dataset.obn){const[id,i]=t.dataset.obn.split(':');setNode(OB.g[id],+i);return paintOnb()}
+  if(t.dataset.obday!==undefined){const[id,d]=t.dataset.obday.split(':');setDate(OB.g[id],d||'');return paintOnb()}
+  if(t.dataset.obcm){const[id,st]=t.dataset.obcm.split(':'),c=OB.cal[id];c[1]+= +st;if(c[1]<0){c[1]=11;c[0]--}if(c[1]>11){c[1]=0;c[0]++}return paintOnb()}
   const pv=k=>{const[id,v]=t.dataset[k].split(':');return[OB.g[id],v]};
-  if(t.dataset.obm){const[g,v]=pv('obm');g.mode=v;return paintOnb()}
-  if(t.dataset.obch){const[g,v]=pv('obch');g.chance=+v;return paintOnb()}
   if(t.dataset.obi){const[g,v]=pv('obi');g.imp=+v;return paintOnb()}});
-document.addEventListener('change',e=>{const t=e.target;if(!OB||!t.dataset)return;
-  if(t.dataset.obd){const[id,k]=t.dataset.obd.split(':'),g=OB.g[id];if(k==='s')g.date=t.value;else g.kols[+k].date=t.value;return paintOnb()}
-  if(t.dataset.obr){const[id,k]=t.dataset.obr.split(':'),g=OB.g[id];g.kols[+k].res=t.value||null;if(t.value==='fail'){g.mode='ses';g.chance=1}else if(g.kols[0].res==='pass'&&g.kols[1].res==='pass')g.mode='done';return paintOnb()}});
-document.addEventListener('close',e=>{if(e.target.id==='dlg')OB=null},true);
+document.addEventListener('close',e=>{if(e.target.id==='dlg'){OB=null;e.target.classList.remove('wide')}},true);

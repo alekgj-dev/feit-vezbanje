@@ -139,4 +139,4 @@ Fixes after Phase 1 (branch `faza-1-popravki`):
 - „Учи сè“: details fold away („Што има денес по предмети“), „Свое“ time with −/+ in 30 min steps (any minutes in `study-budget`), a warning when a subject needs ≥ 60 new cards a day. Calendar shows hours from 60 min up.
 - „Предмети и приоритети“ is a button next to the „Сите предмети“ title (removed from the subject menu).
 - `src/select.js` (after app.js in the build) replaces every native `<select>` with an app-styled list; the hidden `<select>` keeps the value and fires `change`, so app code is unchanged. Don't add native-looking controls: no `<select>` styling of its own, no `<input type="date">`.
-- Next: „Каде си“ redesign per mockup `docs/mockup/1-kade-si-nov.dc.html` (subject list + „патот на предметот“ + the app's own calendar instead of `<input type="date">`). Not built yet.
+- Done: „Каде си“ redesign per mockup `docs/mockup/1-kade-si-nov.dc.html`: subject list with progress line and share %, „патот на предметот“ (6 tappable nodes), the app's own month calendar with dots for other subjects' dates, importance with signal bars, „Денес добива X%“. Full screen on phones.
