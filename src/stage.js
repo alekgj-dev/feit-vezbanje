@@ -76,8 +76,8 @@ function obCard(s,sh){const g=OB.g[s.id],nd=nodeOf(g),w=wOf(s,stOf(g)),sc=scopeS
   const imp=[['Може да чека','ќе го полагам кога ќе стигнам'],['Нормално','како и другите'],['Мора да го положам','му давам предност']].map(([t,x],i)=>{const on=(g.imp||2)===i+1;
     return'<button type="button" class="kimp" data-obi="'+s.id+':'+(i+1)+'" aria-pressed="'+on+'"><span class="kbars">'+[0,1,2].map(j=>'<i class="'+(j<=i?'f':'')+'"></i>').join('')+'</span><span><b>'+t+'</b><small>'+x+'</small></span></button>'}).join('');
   const when=nd<2?NODES[nd]:'испитот';
-  return'<section class="ksd"><div class="ksh">'+sdot(s)+'<h3>'+esc(s.name)+'</h3>'+(w.badge?'<em class="obb'+(w.hot?' hot':w.badge==='Низок приоритет'||w.done?' low':'')+'">'+w.badge+'</em>':'')+'</div>'+
-    '<p class="kcap">ПАТОТ НА ПРЕДМЕТОТ</p>'+path+(OB.conf===s.id?'<div class="kconf"><b>Го положи '+esc(s.name)+'?</b><span class="note">Предметот ќе се означи како положен и повеќе нема да добива време.</span><div><button class="b pri" data-obok="'+s.id+'">Да, положив!</button><button class="b" data-obno="1">Не уште</button></div></div>':nd<5?'<div class="kact"><button class="b sm kpass" data-obp="'+s.id+':1">✓ Го положив '+(nd<2?NSH[nd].replace('кол.','колоквиумот'):'испитот')+'</button>'+(nd<4?'<button class="b sm kfail" data-obp="'+s.id+':0">✕ Паднав</button>':'')+'</div>':'')+
+  return'<section class="ksd"><div class="ksh">'+sdot(s)+'<h3>'+esc(s.name)+'</h3>'+(w.badge?'<em class="obb'+(w.hot?' hot':w.badge==='Низок приоритет'||w.done?' low':'')+'">'+w.badge+'</em>':'')+(canPass(g)&&nd<5&&OB.conf!==s.id?'<button class="b sm pri kpassb" data-obn="'+s.id+':5">✓ Положив</button>':'')+'</div>'+
+    '<p class="kcap">ПАТОТ НА ПРЕДМЕТОТ</p>'+path+(OB.conf===s.id?'<div class="kconf"><b>Го положи '+esc(s.name)+'?</b><span class="note">Предметот ќе се означи како положен и повеќе нема да добива време.</span><div><button class="b pri" data-obok="'+s.id+'">Да, положив!</button><button class="b" data-obno="1">Не уште</button></div></div>':'')+
     (nd===5?'<p class="note">Честитки! Предметот повеќе не добива време во „Учи сè“.</p>':
     '<div class="kcols"><div><p class="kcap">КОГА Е '+esc(when.toUpperCase())+'?</p>'+obCal(s,g)+(sc?'<p class="note">Сега учиш само: '+sc.map(i=>esc(secS(s.sections[i]))).join(', ')+'.</p>':'')+'</div>'+
     '<div><p class="kcap">КОЛКУ ТИ Е ВАЖЕН?</p><div class="kimps">'+imp+'</div><div class="kshare">Денес добива <b>'+(sh[s.id]||0)+'%</b> од времето за учење.</div></div></div>')+'</section>'}
@@ -159,7 +159,6 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.dataset.ob==='done')return obDone();
   if(t.dataset.obo){OB.open=t.dataset.obo;OB.conf=null;return paintOnb()}
   if(t.dataset.obn){const[id,i]=t.dataset.obn.split(':'),g=OB.g[id];if(+i===5){if(!canPass(g)||g.mode==='done')return;OB.conf=id;return paintOnb()}OB.conf=null;setNode(g,+i);return paintOnb()}
-  if(t.dataset.obp){const[id,ok]=t.dataset.obp.split(':'),g=OB.g[id];if(ok==='1'&&canPass(g)){OB.conf=id;return paintOnb()}kres(g,ok==='1');return paintOnb()}
   if(t.dataset.obok){const g=OB.g[t.dataset.obok];OB.conf=null;if(g.mode==='kol')g.kols[1].res='pass';g.mode='done';paintOnb();return celebrate()}
   if(t.dataset.obno){OB.conf=null;return paintOnb()}
   if(t.dataset.obday!==undefined){const[id,d]=t.dataset.obday.split(':');setDate(OB.g[id],d||'');return paintOnb()}
