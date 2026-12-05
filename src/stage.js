@@ -46,8 +46,13 @@ function openOnb(o){o=o||{};const mine=mySubs(),set=LS.get(MYKEY)!==null;
 const CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const obSeg=(lab,items)=>'<div class="obs seg ctl" role="group" aria-label="'+lab+'">'+items.map(([attr,t,on,cls])=>'<button type="button" '+attr+' aria-pressed="'+!!on+'"'+(cls?' class="'+cls+'"':'')+'>'+t+'</button>').join('')+'</div>';
 /* the path of a subject: 0 = 1. колоквиум, 1 = 2. колоквиум, 2–4 = 1./2./последна шанса во сесија, 5 = положен */
-const NSH=['1. кол.','2. кол.','1. шанса','2. шанса','Последна','Положен'];
-const NODES=['1. колоквиум','2. колоквиум','1. шанса','2. шанса','Последна шанса','Положен'];
+const NSH=['1. кол.','2. кол.','1. рок','2. рок','Последна','Положен'];
+const NODES=['1. колоквиум','2. колоквиум','1. испитен рок','2. испитен рок','Последна шанса','Положен'];
+/* what an earlier step on the path shows: 'ok' passed, 'x' failed or missed, 'skip' never needed (passed through both kolokviums) */
+const viaKol=g=>g.kols[0].res==='pass'&&g.kols[1].res==='pass';
+function markOf(g,i){const nd=nodeOf(g);if(i>=nd)return'';if(i<2)return g.kols[i].res==='pass'?'ok':'x';
+  const ch=g.chance||1;if(nd===5&&(viaKol(g)||i-1>ch))return'skip';return nd===5&&i-1===ch?'ok':'x'}
+const canPass=g=>g.mode==='ses'||(g.mode==='kol'&&kolIx(g)===1);
 const nodeOf=g=>g.mode==='done'?5:g.mode==='ses'?1+(g.chance||1):kolIx(g);
 function setNode(g,i){if(i===5){g.mode='done';return}if(i>=2){g.mode='ses';g.chance=i-1;if(g.kols[0].res!=='fail'&&g.kols[1].res!=='fail')g.kols[kolIx(g)].res='fail';return}
   g.mode='kol';g.kols[0].res=i===1?'pass':null;g.kols[1].res=null}
@@ -65,18 +70,19 @@ function obCal(s,g){const d=stDate(g),td=today(),c=OB.cal[s.id]||(OB.cal[s.id]=d
     '<p class="note">'+(d?dLabel(d)+' · '+(daysTo(d)===0?'денес':daysTo(d)===1?'утре':'за '+daysTo(d)+' дена')+' · <button type="button" class="klink" data-obday="'+s.id+':">Без датум</button>':'Допри го денот.')+(Object.keys(others).length?' Точките се рокови по другите предмети.':'')+'</p></div>'}
 const MON_=m=>MONS[m];
 function obCard(s,sh){const g=OB.g[s.id],nd=nodeOf(g),w=wOf(s,stOf(g)),sc=scopeSecs(s,stOf(g));
-  const path='<div class="kpath" role="group" aria-label="Каде си со предметот">'+NODES.map((l,i)=>{const cls=i<nd?'past':i===nd?(i===4?'now hot':'now'):'';
-    return'<button type="button" class="knode '+cls+'" data-obn="'+s.id+':'+i+'" aria-pressed="'+(i===nd)+'"><span>'+(i<nd?'✓':i===5?'★':'')+'</span><small><i class="kl">'+l+'</i><i class="ks1">'+NSH[i]+'</i></small></button>'}).join('')+'</div>';
+  const path='<div class="kpath" role="group" aria-label="Каде си со предметот">'+NODES.map((l,i)=>{const mk=markOf(g,i),cls=i<nd?'past '+mk:i===nd?(i===4?'now hot':'now'):(i===5&&!canPass(g)?'lock':'');
+    return'<button type="button" class="knode '+cls+'" data-obn="'+s.id+':'+i+'" aria-pressed="'+(i===nd)+'"'+(cls==='lock'?' aria-disabled="true" title="Прво дојди до испит или положи го 1. колоквиум"':'')+'><span>'+(mk==='ok'?'✓':mk==='x'?'✕':i===5?'★':'')+'</span><small><i class="kl">'+l+'</i><i class="ks1">'+NSH[i]+'</i></small></button>'}).join('')+'</div>';
   const imp=[['Може да чека','ќе го полагам кога ќе стигнам'],['Нормално','како и другите'],['Мора да го положам','му давам предност']].map(([t,x],i)=>{const on=(g.imp||2)===i+1;
     return'<button type="button" class="kimp" data-obi="'+s.id+':'+(i+1)+'" aria-pressed="'+on+'"><span class="kbars">'+[0,1,2].map(j=>'<i class="'+(j<=i?'f':'')+'"></i>').join('')+'</span><span><b>'+t+'</b><small>'+x+'</small></span></button>'}).join('');
   const when=nd<2?NODES[nd]:'испитот';
   return'<section class="ksd"><div class="ksh">'+sdot(s)+'<h3>'+esc(s.name)+'</h3>'+(w.badge?'<em class="obb'+(w.hot?' hot':w.badge==='Низок приоритет'||w.done?' low':'')+'">'+w.badge+'</em>':'')+'</div>'+
-    '<p class="kcap">ПАТОТ НА ПРЕДМЕТОТ</p>'+path+
+    '<p class="kcap">ПАТОТ НА ПРЕДМЕТОТ</p>'+path+(OB.conf===s.id?'<div class="kconf"><b>Го положи '+esc(s.name)+'?</b><span class="note">Предметот ќе се означи како положен и повеќе нема да добива време.</span><div><button class="b pri" data-obok="'+s.id+'">Да, положив!</button><button class="b" data-obno="1">Не уште</button></div></div>':nd<5?'<div class="kact"><button class="b sm kpass" data-obp="'+s.id+':1">✓ Го положив '+(nd<2?NSH[nd].replace('кол.','колоквиумот'):'испитот')+'</button>'+(nd<4?'<button class="b sm kfail" data-obp="'+s.id+':0">✕ Паднав</button>':'')+'</div>':'')+
     (nd===5?'<p class="note">Честитки! Предметот повеќе не добива време во „Учи сè“.</p>':
     '<div class="kcols"><div><p class="kcap">КОГА Е '+esc(when.toUpperCase())+'?</p>'+obCal(s,g)+(sc?'<p class="note">Сега учиш само: '+sc.map(i=>esc(secS(s.sections[i]))).join(', ')+'.</p>':'')+'</div>'+
     '<div><p class="kcap">КОЛКУ ТИ Е ВАЖЕН?</p><div class="kimps">'+imp+'</div><div class="kshare">Денес добива <b>'+(sh[s.id]||0)+'%</b> од времето за учење.</div></div></div>')+'</section>'}
+const kres=(g,ok)=>{if(g.mode==='kol'){const k=kolIx(g);g.kols[k].res=ok?'pass':'fail';if(!ok){g.mode='ses';g.chance=1;g.date=''}else if(k===1)g.mode='done'}else if(g.mode==='ses'){if(ok)g.mode='done';else{g.chance=Math.min(3,(g.chance||1)+1);g.date=''}}};
 function obList(sh){return'<nav class="ksl" aria-label="Предмети">'+SUBS.filter(s=>OB.sel.includes(s.id)).map(s=>{const g=OB.g[s.id],nd=nodeOf(g),hot=nd===4;
-  return'<button type="button" class="ksr'+(OB.open===s.id?' on':'')+'" data-obo="'+s.id+'" aria-current="'+(OB.open===s.id)+'"><span class="ksr1">'+sdot(s)+'<b>'+esc(s.name)+'</b><em class="'+(hot?'hot':'')+'">'+(nd===5?'✓':(sh[s.id]||0)+'%')+'</em></span><span class="ksr2">'+[0,1,2,3,4].map(i=>'<i class="'+(i<nd?'p':i===nd?(hot?'h':'n'):'')+'"></i>').join('')+'<small class="'+(hot?'hot':'')+'">'+NODES[nd]+'</small></span></button>'}).join('')+'</nav>'}
+  return'<button type="button" class="ksr'+(OB.open===s.id?' on':'')+'" data-obo="'+s.id+'" aria-current="'+(OB.open===s.id)+'"><span class="ksr1">'+sdot(s)+'<b>'+esc(s.name)+'</b><em class="'+(hot?'hot':'')+'">'+(nd===5?'✓':(sh[s.id]||0)+'%')+'</em></span><span class="ksr2">'+[0,1,2,3,4].map(i=>'<i class="'+(i<nd?'p '+markOf(g,i):i===nd?(hot?'h':'n'):'')+'"></i>').join('')+'<small class="'+(hot?'hot':'')+'">'+NODES[nd]+'</small></span></button>'}).join('')+'</nav>'}
 function paintOnb(){const c=$('#dlgc');let h;
   if(OB.step===1){h='<div class="ob"><p class="obk">'+(LS.get(MYKEY)===null?'ДОБРЕДОЈДЕ ВО ВЕЖБАЊЕ · ЧЕКОР 1 ОД 2':'ЧЕКОР 1 ОД 2')+'</p><h2>Кои предмети ги имаш?</h2><p class="note">Ќе ги гледаш само овие. Можеш да ги смениш подоцна во Поставки.</p><div class="obl">'+
     SUBS.map(s=>{const on=OB.sel.includes(s.id),n=lOf(s.id).length;return'<button type="button" class="obr" data-obt="'+s.id+'" aria-pressed="'+on+'">'+sdot(s)+'<span><b>'+esc(s.name)+'</b><small>'+n+' '+(s.math?'задачи':'прашања')+'</small></span><i class="obx">'+CHK+'</i></button>'}).join('')+
@@ -97,7 +103,7 @@ function outcome(id,ok){const s=SUBS.find(x=>x.id===id);if(!s)return;let ask=fal
     if(g.mode==='kol'){const i=kolIx(g);g.kols[i].res=ok?'pass':'fail';if(!ok){g.mode='ses';g.chance=1;g.date='';ask=true}else if(i===1)g.mode='done'}
     else if(g.mode==='ses'){if(ok)g.mode='done';else{g.chance=Math.min(3,(g.chance||1)+1);g.date='';ask=true}}
     S.set.stage=g;if(g.mode==='done'){S.set.exam=''}else stageSync()});
-  if(ask)openOnb({only:id});else renderHome()}
+  if(ask)openOnb({only:id});else{renderHome();if(stateOf(id).set.stage.mode==='done')celebrate()}}
 
 /* ---------- „Учи сè за денес“: time split by weight ---------- */
 const lastH=()=>{const v=+(LS.get('study-budh')||0);return v>=15&&v<=1440?v:120};
@@ -140,10 +146,26 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.dataset.ob==='next'){if(!OB.sel.length)return;OB.step=2;if(!OB.sel.includes(OB.open))OB.open=OB.sel[0];paintOnb();return $('#dlg').scrollTo?.(0,0)}
   if(t.dataset.ob==='back'){OB.step=1;return paintOnb()}
   if(t.dataset.ob==='done')return obDone();
-  if(t.dataset.obo){OB.open=t.dataset.obo;return paintOnb()}
-  if(t.dataset.obn){const[id,i]=t.dataset.obn.split(':');setNode(OB.g[id],+i);return paintOnb()}
+  if(t.dataset.obo){OB.open=t.dataset.obo;OB.conf=null;return paintOnb()}
+  if(t.dataset.obn){const[id,i]=t.dataset.obn.split(':'),g=OB.g[id];if(+i===5){if(!canPass(g)||g.mode==='done')return;OB.conf=id;return paintOnb()}OB.conf=null;setNode(g,+i);return paintOnb()}
+  if(t.dataset.obp){const[id,ok]=t.dataset.obp.split(':'),g=OB.g[id];if(ok==='1'&&canPass(g)){OB.conf=id;return paintOnb()}kres(g,ok==='1');return paintOnb()}
+  if(t.dataset.obok){const g=OB.g[t.dataset.obok];OB.conf=null;if(g.mode==='kol')g.kols[1].res='pass';g.mode='done';paintOnb();return celebrate()}
+  if(t.dataset.obno){OB.conf=null;return paintOnb()}
   if(t.dataset.obday!==undefined){const[id,d]=t.dataset.obday.split(':');setDate(OB.g[id],d||'');return paintOnb()}
   if(t.dataset.obcm){const[id,st]=t.dataset.obcm.split(':'),c=OB.cal[id];c[1]+= +st;if(c[1]<0){c[1]=11;c[0]--}if(c[1]>11){c[1]=0;c[0]++}return paintOnb()}
   const pv=k=>{const[id,v]=t.dataset[k].split(':');return[OB.g[id],v]};
   if(t.dataset.obi){const[g,v]=pv('obi');g.imp=+v;return paintOnb()}});
 document.addEventListener('close',e=>{if(e.target.id==='dlg'){OB=null;e.target.classList.remove('wide')}},true);
+
+/* Passed a subject: a short chime and confetti (no confetti with reduced motion) */
+function celebrate(){
+  try{const A=window.AudioContext||window.webkitAudioContext,c=new A();[523.25,659.25,783.99,1046.5,1318.5].forEach((f,k)=>{const t=c.currentTime+k*.11,o=c.createOscillator(),v=c.createGain();o.type='triangle';o.frequency.value=f;
+    v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.22,t+.02);v.gain.exponentialRampToValueAtTime(.0001,t+(k===4?.9:.35));o.connect(v).connect(c.destination);o.start(t);o.stop(t+1)})}catch(e){}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=document.createElement('canvas'),dl=document.querySelector('dialog[open]');cv.className='confetti';cv.setAttribute('aria-hidden','true');(dl||document.body).appendChild(cv);
+  const W=cv.width=innerWidth*devicePixelRatio,H=cv.height=innerHeight*devicePixelRatio,x=cv.getContext('2d'),C=['#0a84ff','#ff453a','#ffd60a','#30d158','#bf5af2','#ff9f0a','#64d2ff'],P=[];
+  for(let i=0;i<180;i++){const a=-Math.PI/2+(Math.random()-.5)*1.4,sp=(10+Math.random()*14)*devicePixelRatio,side=i%2?.2:.8;
+    P.push({x:W*side,y:H*.95,vx:Math.cos(a)*sp*(side<.5?1:-1)*.6+(Math.random()-.5)*6,vy:Math.sin(a)*sp,r:Math.random()*6,vr:(Math.random()-.5)*.4,w:(6+Math.random()*6)*devicePixelRatio,h:(3+Math.random()*4)*devicePixelRatio,c:C[i%C.length]})}
+  const t0=performance.now();(function f(now){const k=(now-t0)/1000;x.clearRect(0,0,W,H);
+    P.forEach(p=>{p.vy+=.45*devicePixelRatio;p.vx*=.99;p.vy*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.globalAlpha=Math.max(0,1-Math.max(0,k-2.2));x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()});
+    if(k<3.2)requestAnimationFrame(f);else cv.remove()})(t0)}

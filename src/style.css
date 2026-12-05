@@ -446,3 +446,17 @@ textarea.code{min-height:240px}
 .b:active,.pst:active,.kimp:active,.ksr:active,.kday:active:not(:disabled),.cmtog:active,.csel:active,.ppre button:active,.kcalh button:active{transform:scale(.96)}
 .knode span{transition:transform .15s,background-color .2s,box-shadow .2s}.knode:active span{transform:scale(.9)}
 .obs.seg button[aria-pressed=true]{background:none;box-shadow:none}.obs.seg button{position:relative}
+
+/* path: solid nodes (the line stays behind them), ✓ / ✕, locked „Положен“, actions, confirm, confetti */
+.knode.past span{background:color-mix(in srgb,var(--mute) 28%,var(--kbg,var(--card2)));color:var(--ink)}
+.knode.past.x span{background:color-mix(in srgb,var(--red) 22%,var(--kbg,var(--card2)));color:var(--redt)}
+.knode.past.ok span{background:color-mix(in srgb,var(--green) 26%,var(--kbg,var(--card2)));color:var(--greent)}
+.knode.past.skip span{background:var(--kbg,var(--card2));box-shadow:inset 0 0 0 2px #7676804d}.knode.past.skip small{opacity:.45}
+.knode:not(.past):not(.now) span{background:var(--kbg,var(--card2))}
+.knode.lock{cursor:not-allowed}.knode.lock span,.knode.lock small{opacity:.4}
+.ksr2 i.p.x{background:color-mix(in srgb,var(--red) 55%,transparent)}.ksr2 i.p.ok{background:var(--green)}
+.kact{display:flex;gap:8px;flex-wrap:wrap}.kpass{color:var(--greent)}.kfail{color:var(--redt)}
+.kconf{display:flex;flex-direction:column;gap:6px;background:color-mix(in srgb,var(--green) 12%,transparent);border-radius:16px;padding:14px 16px}
+.kconf>div{display:flex;gap:8px;margin-top:4px}.kconf .note{margin:0}
+.confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999}
+.ks.one .ksd{--kbg:var(--card)}
