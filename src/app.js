@@ -54,7 +54,7 @@ const addD=(k,n)=>{const d=new Date(k+'T00:00');d.setDate(d.getDate()+n);return 
 const dayAt=n=>new Date(addD(today(),n)+'T00:00').getTime();
 function dayLog(k){k=k||today();return S.log[k]||(S.log[k]={ms:0,n:0,ok:0,hd:0,bad:0,nw:0,tq:0})}
 function logGrade(g){const d=dayLog();d.n++;if(g>=3)d.ok++;else if(g===2)d.hd++;else d.bad++}
-const inPlan=n=>!S.set.pick||S.set.pick.includes(n),PL=()=>D.questions.map(q=>q.n).filter(inPlan),NP=()=>PL().length;
+const inPlan=n=>(!S.set.pick||S.set.pick.includes(n))&&inScope(n),PL=()=>D.questions.map(q=>q.n).filter(inPlan),NP=()=>PL().length;
 /* focus: study one track (or one section of it) or everything mixed; mixed = n cards of the first track, then one of the others */
 const mixN=()=>S.set.mixN||SUB.mix||3,foc=()=>SUB.tracks&&S.set.focus&&S.set.focus!=='mix'?SUB.tracks.find(t=>t.id===S.set.focus)||null:null;
 const inFocus=n=>{const q=Q[n],t=foc();if(!q)return false;if(!t)return true;return S.set.fsec>=0&&t.sections.includes(S.set.fsec)?q.s===S.set.fsec:t.sections.includes(q.s)};
@@ -142,7 +142,7 @@ function cramSched(c0,g){const c={...c0,g:[...c0.g]},now=Date.now(),td=today();i
 function cramLabel(c,g){if(g===4||(g===3&&c.cdt===today()&&c.cs>=1))return'готово за денес';return'по ~'+CRAM[g]+' картички'}
 /* new questions per day: unseen questions in the plan (plus today's) spread over the days left, last day kept for review */
 function newQuota(){const d=S.set.exam?daysTo(S.set.exam):null;if(!S.set.autoNew||d===null||d<0)return S.set.newPerDay;
-  const rem=PL().filter(n=>!S.cards[n]||S.cards[n].s==='new').length+S.newDone;return d<=1?rem:Math.ceil(rem/(d-1))}
+  const rem=PL().filter(n=>!S.cards[n]||S.cards[n].s==='new').length+S.newDone;return d<=1?rem:Math.ceil(rem/Math.max(1,(d-1)/front()))}
 function quotaNote(){const d=S.set.exam?daysTo(S.set.exam):null;if(d===null)return'Постави датум на '+X.exd+' за автоматски број.';if(d<0)return'Датумот е поминат.';
   const rem=PL().filter(n=>!S.cards[n]||S.cards[n].s==='new').length;if(!rem)return'Сите '+X.its+' од планот се започнати: остануваат само повторувања.';
   return d<=1?''+X.Exd+' е '+(d?'утре':'денес')+': сите '+rem+' преостанати '+X.its+' денес (Cram mode).':newQuota()+' на ден: '+rem+' незапочнати'+(S.newDone?' + '+S.newDone+' започнати денес':'')+' '+X.its+', поделени на '+(d-1)+(d-1===1?' ден':' дена')+' (последниот ден е само за повторување).'}
@@ -176,11 +176,11 @@ function dueTest(){const td=today(),due=testPlan().filter(t=>t.date<=td&&!isDone
 const isDone=t=>S.tdone.includes(t.date+':'+t.kind)||(t.kind==='mid'&&S.tdone.includes(t.date));
 const TNAME={mid:'Пробен тест',get final(){return'Завршен пробен '+X.ex}};
 /* forecast per day (0 = today … exam): new questions and expected reviews, assuming “Добро” on every review */
-function forecast(){const ex=daysTo(S.set.exam),H=ex!==null&&ex>=0?ex:13,out=Array.from({length:H+1},()=>({nw:0,rv:0}));
+function forecast(){const fr=front(),ex=daysTo(S.set.exam),H=ex!==null&&ex>=0?ex:13,out=Array.from({length:H+1},()=>({nw:0,rv:0}));
   const run=(s,d,day,last)=>{let g=0;while(day<=H&&g++<60){out[day].rv++;if(day>last)s=s*(1+Math.exp(W[8])*(11-d)*Math.pow(s,-W[9])*(Math.exp(W[10]*(1-Rt(day-last,s)))-1));d=nextD(d,3);last=day;day+=ivlDays(s,day)}};
   PL().forEach(n=>{const c=S.cards[n];if(!c||c.s==='new')return;if(c.s==='learning'){if(dkey(c.t)!==today())out[0].rv++;return}const due=Math.max(0,Math.round((c.d-dayAt(0))/DAY));run(c.S||1,c.D||5,due,Math.round((c.t-dayAt(0))/DAY))});
   let rem=PL().filter(n=>!S.cards[n]||S.cards[n].s==='new').length;
-  for(let k=0;k<=H&&rem>0;k++){let q;if(S.set.cram&&k===0)q=rem;else if(S.set.autoNew&&ex!==null&&ex>=0){const dk=ex-k;q=k===0?Math.max(0,newQuota()-S.newDone):dk<=1?rem:Math.ceil(rem/(dk-1))}else q=k===0?Math.max(0,S.set.newPerDay-S.newDone):S.set.newPerDay;
+  for(let k=0;k<=H&&rem>0;k++){let q;if(S.set.cram&&k===0)q=rem;else if(S.set.autoNew&&ex!==null&&ex>=0){const dk=ex-k;q=k===0?Math.max(0,newQuota()-S.newDone):dk<=1?rem:Math.ceil(rem/Math.max(1,(dk-1)/fr))}else q=k===0?Math.max(0,S.set.newPerDay-S.newDone):S.set.newPerDay;
     q=Math.min(rem,q);rem-=q;out[k].nw=q;for(let j=0;j<q;j++){const s=W[2]*Math.exp(W[17]*W[18]);run(s,D0(3),k+ivlDays(s,k),k)}}
   return out}
 
@@ -287,7 +287,7 @@ function paintPlan(){const k=P.sel.size,d=daysTo(P.exam);
   else{const days=d-1,per=Math.ceil(k/days);t='<b>Распоред за '+d+' дена.</b> По '+per+' нови '+X.its+' на ден '+(days>1?'во првите '+Math.ceil(k/per)+' дена':'денес')+', плус повторувања. Последниот ден само повторување и пробен тест.'+(per>25?' Тоа е многу на ден: размисли за помалку '+X.its+'.':'')}
   $('#psum').innerHTML=t}
 function planGo(){const d=daysTo(P.exam);if(d!==null&&d<0)return;const k=P.sel.size;if(!k)return;
-  if(S.set.exam!==P.exam||!S.set.start)S.set.start=today();S.set.exam=P.exam;S.set.pick=k===NQ()?null:[...P.sel].sort((a,b)=>a-b);S.set.cram=d!==null&&d<=1;if(d!==null&&d>1)S.set.newPerDay=Math.max(1,Math.ceil(k/(d-1)));
+  if(S.set.exam!==P.exam||!S.set.start)S.set.start=today();S.set.exam=P.exam;stageDate(P.exam);S.set.pick=k===NQ()?null:[...P.sel].sort((a,b)=>a-b);S.set.cram=d!==null&&d<=1;if(d!==null&&d>1)S.set.newPerDay=Math.max(1,Math.ceil(k/(d-1)));
   S.set.autoNew=true;S.set.planned=true;P=null;L={q:[],cur:null,shown:false,write:false};save();planSide(false);buildLearn()}
 function testBanner(){const t=dueTest();if(!t)return'';return'<div class="tban"><div><b>'+(t.kind==='final'?'Задолжително: завршен пробен '+X.ex+'':'Задолжително: пробен тест денес')+'</b><span>'+t.n+' '+X.its+' · '+t.min+' минути'+(t.missed?' · пренесен од '+DMY(t.date):'')+(t.kind==='final'?' · како вистинскиот':' · од веќе виденото')+'</span></div><button class="b pri sm" data-act="stest">Започни тест</button></div>'}
 function startDue(){const t=dueTest();if(!t)return;const pool=t.kind==='final'?(S.set.testAll?D.questions.map(q=>q.n):PL()):seenPL();startTest({list:t.kind==='final'&&finalBP()?pickBP(finalBP(),true,pool):pick(t.n,true,pool),min:t.min,kind:t.kind,slot:t.date+':'+t.kind});if(view!=='test')show('test')}
@@ -468,6 +468,7 @@ function renderSet(){const el=$('#v-set'),s=S.set,tp=testPlan(),thm=getT()||'',d
     (finalBP()?srow('Завршен тест','Денот пред '+X.exd+', по шемата „'+esc(finalBP().name)+'“.','<span class="bigv">'+bpN(finalBP())+'<small>'+X.its+' · '+finalBP().min+' мин</small></span>'):
     srow('Завршен тест: '+X.its+'','Денот пред '+X.exd+', од целиот план.',numHTML('snq',s.n||SUB.test.n,1,20,1))+
     srow('Завршен тест: време','Минути. На '+X.exd+': '+SUB.test.n+' '+X.its+' за '+SUB.test.min+' минути.',numHTML('smin',s.min||SUB.test.min,5,240,5)))+'</div>'+
+  '<div class="sgh">Предмети</div><div class="sgrp">'+srow('Предмети и приоритети','Кои предмети ги имаш, колоквиуми или сесија, колку ти е важен секој.','<button class="b sm" data-act="onb">Промени</button>')+'</div>'+
   '<div class="sgh">Изглед</div><div class="sgrp">'+
     srow('Тема','',segHTML('sth',[['','Систем'],['light','Светла'],['dark','Темна']],thm,'Тема'))+
     srow('Панел со напредок','Прстен, најслаби '+X.its+' и мрежата со '+X.its+', покрај учењето.',segHTML('sside',[[1,'Прикажи'],[0,'Скриј']],s.side===false?0:1,'Панел со напредок'))+
@@ -520,19 +521,18 @@ function inSub(sub,f){if(sub.id===SUB.id)return f();const k=[SUB,D,Q,S];
     S=Object.assign(blank(),st,{set:Object.assign(blank().set,st.set)});S.intros=S.intros||{};S.log=S.log||{};S.tdone=S.tdone||[];S.tests=S.tests||[];
     if(S.set.pick){S.set.pick=S.set.pick.filter(n=>Q[n]&&!Q[n].examOnly&&!Q[n].intro);if(!S.set.pick.length)S.set.pick=null}
     return f()}finally{[SUB,D,Q,S]=k}}
-const homeData=()=>SUBS.map(sub=>inSub(sub,()=>{rollDay();const td=today(),d=daysTo(S.set.exam||''),ex=d!==null&&d>=0?S.set.exam:'',on=!!S.set.planned&&(d===null||d>=0),days={},at=k=>days[k]||(days[k]={nw:0,rv:0,t:0});
+const homeData=()=>mySubs().map(sub=>inSub(sub,()=>{rollDay();const td=today(),d=daysTo(S.set.exam||''),ex=d!==null&&d>=0?S.set.exam:'',on=!!S.set.planned&&(d===null||d>=0),days={},at=k=>days[k]||(days[k]={nw:0,rv:0,t:0});
   if(on){forecast().forEach((f,k)=>{if(ex&&k>=d)return;const cr=k===0&&S.set.cram,nw=cr?NP()-doneToday():f.nw,rv=cr?0:f.rv;if(nw||rv)Object.assign(at(addD(td,k)),{nw,rv})});
     const due=dueTest();if(due)at(td).t=due.min;
     testPlan().forEach(t=>{if(t.date>td&&!isDone(t)){const z=testSize(t);if(z.n)at(t.date).t=z.min}})}
   Object.values(days).forEach(x=>x.min=estMin(x.nw,x.rv)+x.t);
-  return{sub,r:readiness(sub,S),d,ex,on,planned:!!S.set.planned,days,log:S.log,kind:exW(sub,S).n}}));
+  return{sub,wt:wOf(sub,S),r:readiness(sub,S),d,ex,on,planned:!!S.set.planned,days,log:S.log,kind:exW(sub,S).n}}));
 function renderHome(){const el=$('#v-home'),td=today(),all=homeData().sort((a,b)=>(a.ex||'9')<(b.ex||'9')?-1:(a.ex||'9')>(b.ex||'9')?1:0),z={nw:0,rv:0,t:0,min:0},dayOf=(h,k)=>h.days[k]||z,sum=(k,f)=>all.reduce((a,h)=>a+dayOf(h,k)[f],0);
   if(!HSEL)HSEL=td;if(!HM)HM=[+td.slice(0,4),+td.slice(5,7)-1];
   const nx=all.find(h=>h.ex),dl=d=>d===0?'денес':d===1?'утре':'за '+d+' дена';
   let h='';const stats='<div class="stats"><div class="stat"><div class="big">'+hm(sum(td,'min')*6e4)+'</div>денес вкупно</div><div class="stat"><div class="big">'+(sum(td,'nw')+sum(td,'rv'))+'</div>картички денес</div><div class="stat"><div class="big">'+(nx?dl(nx.d):'–')+'</div>'+(nx?'прв рок · '+esc(nx.sub.name):'нема датуми')+'</div></div>';
-  {const ls=cmLists(),use=cmPick(ls),cnt=use.reduce((a,x)=>a+x.rev.length+x.nw.length,0),act=use.filter(x=>x.rev.length+x.nw.length),cr=ls.filter(x=>x.cram);
-    if(ls.some(x=>x.ok||x.cram))h+='<div class="panel cmp"><div><h3>Учи сè за денес</h3><p class="note">'+(cnt?cnt+' картички · '+act.map(x=>esc(x.name)+' '+(x.rev.length+x.nw.length)).join(' · '):'Нема картички на ред.')+(cr.length?'<br>Cram mode се учи посебно: '+cr.map(x=>esc(x.name)).join(', ')+'.':'')+'</p></div>'+(cnt?'<button class="b pri" data-act="cmstart">Започни</button>':'')+'</div>'}
-  h+=stats+'<div class="hcards">'+all.map(x=>{const t=dayOf(x,td);return'<button class="hcard" data-sub="'+x.sub.id+'"'+(x.on&&x.ex?'':' data-plan="1"')+'><span class="hct">'+ringOne(x.r.score,72)+'<span><b>'+sdot(x.sub)+esc(x.sub.name)+'</b><small>'+(x.d===null?cap(x.kind)+' без датум':x.d<0?cap(x.kind)+' помина':cap(x.kind)+' · '+dLabel(x.ex).replace(/ \d{4}$/,''))+'</small><small>'+(x.ex?dl(x.d):x.r.seen+' од '+x.r.n+' видени')+'</small></span></span><span class="hcf">'+(!x.on||!x.ex?'<span class="pill">'+(x.d!==null&&x.d<0?'Постави нов датум':'Постави датум')+'</span>':'')+(x.on?'<span>Денес: '+(t.nw||t.rv?[t.nw&&t.nw+' нови',t.rv&&t.rv+' повторувања'].filter(Boolean).join(' · '):'нема картички')+(t.t?' · тест':'')+'</span>':'')+'</span></button>'}).join('')+'</div>';
+  h+=outcomesHTML()+cmCardHTML();
+  h+=stats+'<div class="hcards">'+all.map(x=>{const t=dayOf(x,td);return'<button class="hcard" data-sub="'+x.sub.id+'"'+(x.on&&x.ex?'':' data-plan="1"')+'><span class="hct">'+ringOne(x.r.score,72)+'<span><b>'+sdot(x.sub)+esc(x.sub.name)+'</b><small>'+(x.d===null?cap(x.kind)+' без датум':x.d<0?cap(x.kind)+' помина':cap(x.kind)+' · '+dLabel(x.ex).replace(/ \d{4}$/,''))+'</small><small>'+(x.ex?dl(x.d):x.r.seen+' од '+x.r.n+' видени')+'</small>'+(x.wt.badge?'<small class="hbadge'+(x.wt.hot?' hot':'')+'">'+x.wt.badge+'</small>':'')+'</span></span><span class="hcf">'+(!x.on||!x.ex?'<span class="pill">'+(x.d!==null&&x.d<0?'Постави нов датум':'Постави датум')+'</span>':'')+(x.on?'<span>Денес: '+(t.nw||t.rv?[t.nw&&t.nw+' нови',t.rv&&t.rv+' повторувања'].filter(Boolean).join(' · '):'нема картички')+(t.t?' · тест':'')+'</span>':'')+'</span></button>'}).join('')+'</div>';
   const[y,m]=HM,first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();let c='';for(let i=0;i<first;i++)c+='<span></span>';
   for(let d=1;d<=n;d++){const k=y+'-'+pad(m+1)+'-'+pad(d),exs=all.filter(x=>x.ex===k),w=all.filter(x=>x.days[k]),min=sum(k,'min'),ms=k<=td?all.reduce((a,x)=>a+((x.log[k]||{}).ms||0),0):0,tst=w.some(x=>x.days[k].t);
     let body='';
@@ -549,7 +549,7 @@ function renderHome(){const el=$('#v-home'),td=today(),all=homeData().sort((a,b)
 const GRID='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>';
 function subClose(){const m=$('#subm');if(m)m.remove();$('#subb').setAttribute('aria-expanded','false')}
 function subMenu(){if($('#subm'))return subClose();const m=document.createElement('div');m.id='subm';m.className='subm';m.setAttribute('role','group');m.setAttribute('aria-label','Предмети');
-  m.innerHTML='<button class="rsub" data-act="home"'+(view==='home'?' aria-current="true"':'')+'><span class="hic">'+GRID+'</span><span><b>Сите предмети</b><small>заеднички календар</small></span></button>'+SUBS.map(s=>{const st=stateOf(s.id),r=readiness(s,st);return'<button class="rsub" data-sub="'+s.id+'"'+(view!=='home'&&s.id===SUB.id?' aria-current="true"':'')+'>'+ringOne(r.score,46)+'<span><b>'+sdot(s)+esc(s.name)+'</b><small>'+esc(exLine(s,st))+'</small></span></button>'}).join('');
+  m.innerHTML='<button class="rsub" data-act="home"'+(view==='home'?' aria-current="true"':'')+'><span class="hic">'+GRID+'</span><span><b>Сите предмети</b><small>заеднички календар</small></span></button>'+mySubs().map(s=>{const st=stateOf(s.id),r=readiness(s,st);return'<button class="rsub" data-sub="'+s.id+'"'+(view!=='home'&&s.id===SUB.id?' aria-current="true"':'')+'>'+ringOne(r.score,46)+'<span><b>'+sdot(s)+esc(s.name)+'</b><small>'+esc(exLine(s,st))+'</small></span></button>'}).join('')+'<button class="rsub" data-act="onb"><span class="hic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span><b>Предмети и приоритети</b><small>колоквиуми или сесија, важност</small></span></button>';
   $('.bar').appendChild(m);$('#subb').setAttribute('aria-expanded','true')}
 document.addEventListener('pointerdown',e=>{if($('#subm')&&!e.target.closest('#subm,#subb'))subClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#subm')){subClose();$('#subb').focus()}});
@@ -562,10 +562,10 @@ function enterSub(sub){tickTime();if(hbDirty){hbDirty=false;save()}
 /* ---------- combined session: today's cards of every planned subject, in blocks of 5; the real subject is active while its block runs,
    so grades, schedule and time always land in the card's own subject ---------- */
 const CMN=5;
-function cmLists(){return SUBS.map(sub=>inSub(sub,()=>{rollDay();const d=daysTo(S.set.exam||''),ok=!!S.set.planned&&(d===null||d>=0);const l=ok?learnLists():{lr:[],rv:[],nw:[]};
-  return{id:sub.id,name:sub.name,math:!!sub.math,ex:d===null?9999:d,cram:ok&&!!S.set.cram,ok:ok&&!S.set.cram,rev:[...l.lr,...l.rv],nw:l.nw}})).sort((a,b)=>a.ex-b.ex)}
-const cmPick=ls=>ls.filter(x=>x.ok);
-function startCM(){const ls=cmPick(cmLists()),blocks=[],rr=(key,p)=>{for(let k=0;;k++){let any=false;ls.forEach(x=>{const part=x[key].slice(k*CMN,(k+1)*CMN);if(part.length){any=true;const pp=typeof p==='function'?p(x):p;blocks.push({sub:x.id,items:part.map(n=>({n,p:pp}))})}});if(!any)break}};
+function cmLists(){return mySubs().map(sub=>inSub(sub,()=>{rollDay();const d=daysTo(S.set.exam||''),ok=!!S.set.planned&&(d===null||d>=0);const l=ok?learnLists():{lr:[],rv:[],nw:[]},wt=wOf(sub,S);
+  return{id:sub.id,name:sub.name,math:!!sub.math,ex:d===null?9999:d,cram:ok&&!!S.set.cram,ok:ok&&!S.set.cram&&!wt.done,rev:[...l.lr,...l.rv],nw:l.nw,w:wt.w,why:wt.why,hot:wt.hot,color:sub.color,short:shortName(sub)}})).sort((a,b)=>b.w-a.w||a.ex-b.ex)}
+const cmPick=ls=>cmAlloc(ls.filter(x=>x.ok),budget());
+function startCM(){const ls=cmPick(cmLists()),blocks=[],rr=(key,p)=>{for(let k=0;;k++){let any=false;ls.forEach(x=>{const bs=blockOf(x,ls),part=x[key].slice(k*bs,(k+1)*bs);if(part.length){any=true;const pp=typeof p==='function'?p(x):p;blocks.push({sub:x.id,items:part.map(n=>({n,p:pp}))})}});if(!any)break}};
   rr('rev','recall');rr('nw',x=>x.math?'recall':'read');if(!blocks.length)return;
   const left=new Set(blocks.flatMap(b=>b.items.map(i=>b.sub+':'+i.n)));CM={blocks,left,total:left.size};L={q:[],cur:null,shown:false,write:false};view='learn';nextCard();show('learn');scrollTo(0,0)}
 function cmAdvance(){while(CM.blocks.length){const b=CM.blocks.shift();if(b.sub!==SUB.id)enterSub(SUBS.find(x=>x.id===b.sub));L.q=b.items.filter(i=>{if(Q[i.n])return true;CM.left.delete(b.sub+':'+i.n);return false});if(L.q.length)return}}
@@ -705,7 +705,7 @@ document.addEventListener('pointerover',tipShow);document.addEventListener('focu
 async function start(hot){
   if(!SUBS.length){$('#sub').textContent='Нема предмети. Додади папка во subjects и пушти build.mjs.';$('#status').textContent='';return}
   setSubject(SUBS.find(s=>s.id===(hot.sub||LS.get('study-subject')))||SUBS[0]);loadState(hot);
-  applyDrawer();paintBox();paintStatus();show(T&&T.phase!=='done'?'test':'home');
+  applyDrawer();paintBox();paintStatus();show(T&&T.phase!=='done'?'test':'home');if(LS.get(MYKEY)===null&&!(T&&T.phase!=='done'))openOnb();
   window.claude?.hot?.snapshot?.(()=>({sub:SUB.id,S,T}));
   connect()}
 /* account storage: one document per subject; Дигитални валути keeps its old name */

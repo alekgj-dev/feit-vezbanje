@@ -159,6 +159,6 @@ const html = '<!DOCTYPE html>\n<html lang="mk">\n<head>\n<meta charset="utf-8">\
   '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">\n' +
   '<style>\n' + kcss + '\n' + src('style.css') + '</style>\n</head>\n<body>\n' + src('body.html') +
   json('app-subjects', subjects.map(x => x.meta)) + subjects.map(x => json('q-' + x.meta.id, x.qs) + json('f-' + x.meta.id, x.full) + json('i-' + x.meta.id, x.imgs)).join('') +
-  kjs + '<script>\n' + src('app.js') + '</script>\n<script>\n' + src('pomodoro.js') + '</script>\n</body>\n</html>\n';
+  kjs + '<script>\n' + src('app.js').replace(/^\{\r?\n/, () => '{\n' + src('stage.js') + '\n') + '</script>\n<script>\n' + src('pomodoro.js') + '</script>\n</body>\n</html>\n';
 fs.writeFileSync(OUT, html);
 console.log(subjects.map(x => x.meta.name + ': ' + x.qs.length).join('\n') + '\n→ ' + path.basename(OUT) + ' (' + (html.length / 1e6).toFixed(1) + ' MB)');

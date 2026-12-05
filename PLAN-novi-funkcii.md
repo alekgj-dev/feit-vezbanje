@@ -13,7 +13,7 @@ The approved mockups are in `docs/mockup/`, one file per screen, prefixed with t
 - After each phase: open `Vezbanje.html`, try the feature on desktop and at phone width, in light and dark.
 - Existing code to know: per-subject state `S` (`blank()`: `v,u,cards,intros,…`, settings in `S.set`, exam date `S.set.exam`), `save()`, `inSub(sub,fn)` to run code against another subject's state, `homeData()`/`renderHome()` (home screen), `cmLists()`, `cmPick()`, `startCM()` (the „Учи сè за денес“ mix, block size `CMN=5`), `forecast()`, `learnLists()`, `readiness()`. Account sync via `window.claude` (`connect()`, `syncSubject()`) only works when hosted as a Claude artifact.
 
-## Phase 1: first launch, subject stage, priorities, weighted „Учи сè за денес“
+## Phase 1: first launch, subject stage, priorities, weighted „Учи сè за денес“ (ГОТОВО, освен „kol“ во subject.json, види „Статус“)
 
 **First launch (only when no subject has been chosen yet):**
 1. Step 1 „Кои предмети ги имаш?“: list of all subjects with a round check on each, then a dashed row „+ Додај предмет“ (opens Phase 4; until then hide it), then the button „Почни со N предмети“. Store the chosen ids in `localStorage['study-subjects']`. The subject menu and home screen show only chosen subjects. Поставки gets a „Предмети“ row to change the selection.
@@ -78,7 +78,7 @@ The approved mockups are in `docs/mockup/`, one file per screen, prefixed with t
 ## Phase 4: Own subjects (manual and with AI)
 
 - „+ Додај предмет“ opens a wizard. Stepper chips at the top: 1 Основно → 2 Прашања → 3 Провери → 4 Испрати (по желба).
-- Step 1: name, exam type (Испит/Колоквиум), color (6 swatches, not red/orange/yellow/green), sections (chips + „+ дел“), which sections belong to kol 1 / kol 2, „Има формули“ checkbox. Then two choice cards: „Рачно“ and „Со AI (препорачано)“.
+- Step 1: name, exam type (Испит/Колоквиум), color: 16 swatches in a wrapping row (`#378ADD #1E5BB8 #4FB3E8 #5E5CE6 #7F77DD #A65BC8 #8E3FA8 #B07BAC #D4537E #E066B0 #17A2B8 #0E8A8A #8B6F5A #A0826D #6B7A8F #4A4E69`) plus „+ Своја боја“ (`<input type="color">`). No red/orange/yellow/green (those mean knowledge levels in the ring): if a custom color's hue is in that range, say „Оваа боја личи на нивоата, избери друга“. Suggest a swatch no other chosen subject uses. The color can also be changed later in Поставки for any subject (stored per subject, overrides subject.json), sections (chips + „+ дел“), which sections belong to kol 1 / kol 2, „Има формули“ checkbox. Then two choice cards: „Рачно“ and „Со AI (препорачано)“.
 - Рачно: opens the Phase 3 editor on the empty subject.
 - Со AI, four cards:
   1. „Сите материјали во една папка“ with an example folder tree (predavanja/, zbirka.pdf, AV/, LV/, ispiti/).
@@ -113,7 +113,7 @@ One Worker in `worker/`, deployed by the owner on their own free Cloudflare acco
 
 | Фаза | Статус |
 |---|---|
-| 1. Избор на предмети, приоритети, „Учи сè за денес“ | не е почната |
+| 1. Избор на предмети, приоритети, „Учи сè за денес“ | **готово** (branch `faza-1`, Claude). Останува: `"kol"` во subject.json на 4-те предмети |
 | 2. Помодоро | **готово** (branch `pomodoro`, Claude) |
 | 3. Уредување | не е почната |
 | 4. Свои предмети (рачно и со AI) | не е почната |
@@ -125,3 +125,12 @@ Phase 2 is done: don't redo it. What was built, so other phases can fit around i
 - Hooks: the button `#pomob` and the panel `#pomo` in `src/body.html`; one tile in `renderStats()` via `window.POMO.statHTML()`.
 - State: `localStorage['study-pomo']` = `{ set:{work,brk,lng,rounds,sound,hide}, phase:'work'|'brk'|'lng', round, run, end, left, days:{'YYYY-MM-DD':{min,rounds}} }`. Phase 6 should sync `set` and `days`.
 - Behavior: a break starts by itself when focus ends, focus waits for you after a break. During a break (if „скриј ги картичките“ is on) an overlay hides the page. The tab title shows the time while running.
+
+Phase 1 is done: don't redo it. What was built:
+- Code in `src/stage.js`. `build.mjs` inserts it at the top of `app.js`'s `{ … }` block (app.js keeps its variables block-scoped, so a separate script could not see them).
+- Hooks in app.js: `inPlan` also checks `inScope(n)` (kolokvium sections); `homeData`, `cmLists` and the subject menu use `mySubs()`; the home card is `outcomesHTML()+cmCardHTML()`; `cmPick` = `cmAlloc(…, budget())`; `startCM` block length = `blockOf()`; `planGo` calls `stageDate()`; `start()` opens the first-launch dialog; Поставки has „Предмети и приоритети“.
+- Extra rule beyond the spec: a heavier subject finishes its new cards sooner. `newQuota()` and `forecast()` divide the remaining new cards by `(days-1)/front()`, `front()` = weight clamped to 1–3. Without it, priority only changed the order and a last-chance subject could get fewer new cards per day than a normal one.
+- Time per card uses the app's existing `estMin` (4 min new, 1.5 min review), not the 2 / 0.75 in the mockup.
+- subject.json got `"short"` (ДВ, ВиС, ДС, МПС) for the order line.
+- localStorage: `study-subjects` (chosen ids), `study-budget` (minutes, 0 = everything); the stage is `S.set.stage` per subject. Phase 6 must sync these.
+- Still open: `"kol"` (sections per kolokvium) for the 4 existing subjects. Until then a kolokvium covers all sections.

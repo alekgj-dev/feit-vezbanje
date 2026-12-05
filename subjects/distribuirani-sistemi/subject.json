@@ -1,6 +1,7 @@
 {
  "id": "ds",
  "name": "Дистрибуирани системи",
+ "short": "ДС",
  "color": "#17A2B8",
  "order": 3,
  "math": false,

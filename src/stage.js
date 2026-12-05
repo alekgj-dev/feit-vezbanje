@@ -1,0 +1,122 @@
+/* Inserted by build.mjs at the top of app.js's block, so it shares its variables. Phase 1: chosen subjects, where you are with each subject (kolokviumi / exam session), priority.
+   Loaded BEFORE app.js: everything here is called later, so it may use app.js globals (S, SUB, SUBS, inSub, …). ---------- */
+const MYKEY='study-subjects',BUDKEY='study-budget';
+/* the subjects the student picked; nothing picked yet = all of them */
+function mySubs(){let v=null;try{v=JSON.parse(localStorage.getItem(MYKEY)||'null')}catch(e){}return Array.isArray(v)&&v.length?SUBS.filter(s=>v.includes(s.id)):SUBS}
+const KOLS=['1. колоквиум','2. колоквиум'],IMPW=[.6,1,1.5],CHW=[1,1.5,3];
+/* stage = {mode:'kol', kols:[{date,res},{date,res}], imp} | {mode:'ses', chance:1..3, date, imp} | {mode:'done', imp}; res: null | 'pass' | 'fail' */
+const kolIx=g=>g.kols[0]&&g.kols[0].res==='pass'?1:0;
+const stDate=g=>!g?'':g.mode==='kol'?(g.kols[kolIx(g)]||{}).date||'':g.mode==='ses'?g.date||'':'';
+const sesName=d=>{const m=d?+d.slice(5,7):0;return m===1||m===2?'јануарска сесија':m===6||m===7?'јунска сесија':m===8||m===9?'септемвриска сесија':''};
+const newStage=()=>({mode:'kol',kols:[{date:'',res:null},{date:'',res:null}],chance:1,date:'',imp:2});
+function normStage(g){g=Object.assign(newStage(),JSON.parse(JSON.stringify(g||{})));while(g.kols.length<2)g.kols.push({date:'',res:null});return g}
+/* sections the current kolokvium covers (subject.json "kol"), or null = everything */
+function scopeSecs(sub,st){const g=st&&st.set&&st.set.stage;if(!g||g.mode!=='kol'||!sub.kol)return null;return sub.kol[kolIx(g)]||null}
+/* inside the current subject: new cards only from the current kolokvium's sections; cards you already saw keep coming back */
+function inScope(n){const sc=scopeSecs(SUB,S);if(!sc)return true;const q=Q[n],c=S.cards[n];return !!q&&(sc.includes(q.s)||(!!c&&c.s!=='new'))}
+/* weight = importance × chance × closeness, plus the words that explain it */
+function wOf(sub,st){const g=(st.set||{}).stage||null,imp=g?g.imp||2:2,ses=!!g&&g.mode==='ses',ch=ses?g.chance||1:1,d=daysTo((st.set||{}).exam||'');
+  const cl=d!==null&&d>=0?(d<=7?2:d<=21?1.4:1):1,w=IMPW[imp-1]*CHW[ch-1]*cl;
+  const when=d===null?'без датум':d<0?'датумот помина':d===0?'денес':d===1?'утре':'за '+d+' дена';
+  let what=!g?cap(exW(sub,st).n):g.mode==='done'?'Положен':g.mode==='kol'?KOLS[kolIx(g)]:(ch===3?'Последна шанса':ch+'. шанса');
+  const sn=ses?sesName(g.date):'';
+  const why=[what,sn,g&&g.mode==='done'?'':when,imp===3?'висока важност':imp===1?'ниска важност':''].filter(Boolean).join(' · ');
+  const badge=!g?'':g.mode==='done'?'Положен':ses&&ch===3?'Последна шанса':ses&&ch===2||imp===3?'Висок приоритет':imp===1?'Низок приоритет':'';
+  return{w,why,hot:ses&&ch===3,badge,done:!!g&&g.mode==='done'}}
+/* a heavier subject finishes its new cards sooner (weight 2 = in half the days, 3 = a third), leaving more days for review */
+const front=()=>Math.min(3,Math.max(1,wOf(SUB,S).w));
+/* write the stage into the subject's plan: exam type, date, daily new cards. Runs inside the subject (inSub or current). */
+function stageSync(){const g=S.set.stage;if(!g||g.mode==='done')return;
+  S.set.etype=g.mode==='kol'?'колоквиум':'испит';const date=stDate(g);
+  if(date!==S.set.exam||!S.set.planned){S.set.exam=date;S.set.start=today();S.set.planned=true;const d=daysTo(date);S.set.cram=d!==null&&d<=1;S.set.autoNew=true;if(d!==null&&d>1)S.set.newPerDay=Math.max(1,Math.ceil(NP()/(d-1)))}}
+/* the plan screen changed the date: keep the stage's date the same */
+function stageDate(date){const g=S.set.stage;if(!g)return;if(g.mode==='kol')g.kols[kolIx(g)].date=date;else if(g.mode==='ses')g.date=date}
+/* change another subject's saved state (or the current one) */
+function editState(sub,fn){const cur=SUB.id;inSub(sub,()=>{fn();if(sub.id===cur)save();else{S.u=Date.now();LS.set(sub.id+'-state',JSON.stringify(S))}})}
+
+/* ---------- first launch / „Предмети и приоритети“ dialog ---------- */
+let OB=null;
+function openOnb(o){o=o||{};const mine=mySubs(),set=LS.get(MYKEY)!==null;
+  const sel=o.only?[o.only]:set?mine.map(s=>s.id):SUBS.filter(s=>Object.keys(stateOf(s.id).cards||{}).length>0).map(s=>s.id);
+  OB={step:o.only?2:1,sel:sel.length?sel:SUBS.map(s=>s.id),open:o.only||null,only:!!o.only,g:{}};
+  /* no stage yet: start from what the plan already has (exam type and date), so nothing is lost */
+  SUBS.forEach(s=>{const set=stateOf(s.id).set||{};if(set.stage){OB.g[s.id]=normStage(set.stage);return}
+    const g=newStage(),ex=set.exam||'',kol=exW(s,{set}).n==='колоквиум';if(kol)g.kols[0].date=ex;else{g.mode='ses';g.date=ex}OB.g[s.id]=g});
+  if(!OB.open)OB.open=OB.sel[0];paintOnb();if(!$('#dlg').open)$('#dlg').showModal()}
+const CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const obSeg=(lab,items)=>'<div class="obs" role="group" aria-label="'+lab+'">'+items.map(([attr,t,on,cls])=>'<button type="button" '+attr+' aria-pressed="'+!!on+'"'+(cls?' class="'+cls+'"':'')+'>'+t+'</button>').join('')+'</div>';
+function obCard(s){const g=OB.g[s.id],open=OB.open===s.id,st={set:{stage:g,exam:stDate(g),etype:g.mode==='kol'?'колоквиум':'испит'}},w=wOf(s,st),sc=scopeSecs(s,st);
+  let h='<div class="obc"><button type="button" class="obh" data-obo="'+s.id+'" aria-expanded="'+open+'">'+sdot(s)+'<span><b>'+esc(s.name)+'</b><small>'+esc(w.why)+'</small></span>'+(w.badge?'<em class="obb'+(w.hot?' hot':w.badge==='Низок приоритет'||w.done?' low':'')+'">'+w.badge+'</em>':'')+'</button>';
+  if(!open)return h+'</div>';
+  h+='<div class="obd">'+obSeg('Каде си',[['data-obm="'+s.id+':kol"','Колоквиуми',g.mode==='kol'],['data-obm="'+s.id+':ses"','Испитна сесија',g.mode==='ses'],['data-obm="'+s.id+':done"','Положен',g.mode==='done']]);
+  if(g.mode==='kol'){h+=g.kols.map((k,i)=>'<div class="obrow"><span>'+KOLS[i]+'</span><input type="date" aria-label="Датум: '+KOLS[i]+'" data-obd="'+s.id+':'+i+'" value="'+esc(k.date)+'"><select aria-label="Резултат: '+KOLS[i]+'" data-obr="'+s.id+':'+i+'">'+[['','Претстои'],['pass','Положен'],['fail','Паднат']].map(([v,t])=>'<option value="'+v+'"'+((k.res||'')===v?' selected':'')+'>'+t+'</option>').join('')+'</select></div>').join('');
+    h+='<p class="note">'+(sc?'Сега учиш само: '+sc.map(i=>esc(secS(s.sections[i]))).join(', ')+'.':'Ако паднеш еден колоквиум, целиот предмет оди во сесија.')+'</p>'}
+  if(g.mode==='ses')h+='<p class="obl2">Која шанса ти е оваа сесија?</p>'+obSeg('Шанса',[1,2,3].map(c=>['data-obch="'+s.id+':'+c+'"',c===3?'Последна':c+'. шанса',g.chance===c,c===3?'last':'']))+
+    '<div class="obrow"><span>Датум на испитот</span><input type="date" aria-label="Датум на испитот" data-obd="'+s.id+':s" value="'+esc(g.date)+'"></div>';
+  if(g.mode!=='done')h+='<p class="obl2">Колку ти е важен?</p>'+obSeg('Важност',[[1,'Ниска'],[2,'Нормална'],[3,'Висока']].map(([v,t])=>['data-obi="'+s.id+':'+v+'"',t,(g.imp||2)===v]));
+  return h+'</div></div>'}
+function paintOnb(){const c=$('#dlgc');let h;
+  if(OB.step===1){h='<div class="ob"><p class="obk">'+(LS.get(MYKEY)===null?'ДОБРЕДОЈДЕ ВО ВЕЖБАЊЕ · ЧЕКОР 1 ОД 2':'ЧЕКОР 1 ОД 2')+'</p><h2>Кои предмети ги имаш?</h2><p class="note">Ќе ги гледаш само овие. Можеш да ги смениш подоцна во Поставки.</p><div class="obl">'+
+    SUBS.map(s=>{const on=OB.sel.includes(s.id),n=lOf(s.id).length;return'<button type="button" class="obr" data-obt="'+s.id+'" aria-pressed="'+on+'">'+sdot(s)+'<span><b>'+esc(s.name)+'</b><small>'+n+' '+(s.math?'задачи':'прашања')+'</small></span><i class="obx">'+CHK+'</i></button>'}).join('')+
+    '</div><div class="btns"><button class="b pri" data-ob="next"'+(OB.sel.length?'':' disabled')+'>Понатаму со '+OB.sel.length+' '+(OB.sel.length===1?'предмет':'предмети')+'</button></div></div>'}
+  else{const subs=SUBS.filter(s=>OB.sel.includes(s.id));h='<div class="ob">'+(OB.only?'':'<p class="obk">ЧЕКОР 2 ОД 2</p>')+'<h2>'+(OB.only?'Каде си со предметот?':'Каде си со секој предмет?')+'</h2><p class="note">Од ова зависи колку време му дава „Учи сè за денес“. Последна шанса добива најмногу.</p>'+subs.map(obCard).join('')+
+    '<div class="btns">'+(OB.only?'':'<button class="b" data-ob="back">Назад</button>')+'<button class="b pri" data-ob="done">Готово</button></div></div>'}
+  c.innerHTML=h}
+function obDone(){if(!OB.only)LS.set(MYKEY,JSON.stringify(OB.sel));
+  SUBS.filter(s=>OB.sel.includes(s.id)).forEach(s=>editState(s,()=>{S.set.stage=OB.g[s.id];stageSync()}));
+  OB=null;$('#dlg').close();if(!mySubs().some(s=>s.id===SUB.id))enterSub(mySubs()[0]);
+  if(view==='home')renderHome();else show(view)}
+/* ---------- a kolokvium / exam date passed: ask how it went ---------- */
+function outcomesHTML(){return mySubs().map(s=>{const st=stateOf(s.id),g=(st.set||{}).stage,d=stDate(g);if(!g||g.mode==='done'||!d||daysTo(d)>=0)return'';
+  const what=g.mode==='kol'?KOLS[kolIx(g)]:'испитот';
+  return'<div class="panel ocq"><div><h3>Како помина '+what+' по '+esc(s.name)+'?</h3><p class="note">'+DMY(d)+' · од ова зависи што учиш понатаму.</p></div><div class="btns"><button class="b pri" data-oc="'+s.id+':pass">Положив</button><button class="b" data-oc="'+s.id+':fail">Паднав</button></div></div>'}).join('')}
+function outcome(id,ok){const s=SUBS.find(x=>x.id===id);if(!s)return;let ask=false;
+  editState(s,()=>{const g=normStage(S.set.stage);
+    if(g.mode==='kol'){const i=kolIx(g);g.kols[i].res=ok?'pass':'fail';if(!ok){g.mode='ses';g.chance=1;g.date='';ask=true}else if(i===1)g.mode='done'}
+    else if(g.mode==='ses'){if(ok)g.mode='done';else{g.chance=Math.min(3,(g.chance||1)+1);g.date='';ask=true}}
+    S.set.stage=g;if(g.mode==='done'){S.set.exam=''}else stageSync()});
+  if(ask)openOnb({only:id});else renderHome()}
+
+/* ---------- „Учи сè за денес“: time split by weight ---------- */
+const BUD=[[30,'30 мин'],[60,'1 ч'],[120,'2 ч'],[0,'Сè по план']];
+const budget=()=>{const v=+(LS.get(BUDKEY)||0);return BUD.some(b=>b[0]===v)?v:0};
+/* each subject gets budget × w/Σw minutes: due reviews first, then new; leftover goes on by weight. 0 = everything. */
+function cmAlloc(ls,B){const RM=estMin(0,1),NM=estMin(1,0),W=ls.reduce((a,x)=>a+x.w,0)||1;
+  const out=ls.map(x=>({...x,revAll:x.rev.length,nwAll:x.nw.length,r:x.rev.length,n:x.nw.length}));
+  if(B){out.forEach(x=>{const b=B*x.w/W;x.r=Math.min(x.revAll,Math.floor(b/RM));x.n=Math.min(x.nwAll,Math.floor((b-x.r*RM)/NM))});
+    let extra=B-out.reduce((a,x)=>a+x.r*RM+x.n*NM,0);out.forEach(x=>{while(extra>=RM&&x.r<x.revAll){x.r++;extra-=RM}while(extra>=NM&&x.n<x.nwAll){x.n++;extra-=NM}})}
+  return out.map(x=>({...x,rev:x.rev.slice(0,x.r),nw:x.nw.slice(0,x.n),min:Math.round(x.r*RM+x.n*NM)}))}
+/* cards per block: the heavier the subject, the longer its blocks */
+const blockOf=(x,ls)=>{const mx=Math.max(...ls.map(y=>y.w));return Math.max(2,Math.round(8*x.w/mx))};
+function cmOrder(ls){const ord=[],left=ls.map(x=>({x,k:x.rev.length+x.nw.length}));for(let i=0;i<4&&ord.length<6;i++)left.forEach(o=>{if(o.k>0&&ord.length<6){const t=Math.min(o.k,blockOf(o.x,ls));ord.push(o.x.short+' '+t);o.k-=t}});return ord}
+const shortName=s=>s.short||s.name.split(/\s+/).map(w=>w[0]).join('').toUpperCase().slice(0,4);
+function cmCardHTML(){const ls=cmLists(),ok=ls.filter(x=>x.ok),cr=ls.filter(x=>x.cram);if(!ok.length&&!cr.length)return'';
+  const B=budget(),use=cmAlloc(ok,B),act=use.filter(x=>x.rev.length+x.nw.length),cnt=act.reduce((a,x)=>a+x.rev.length+x.nw.length,0),T=act.reduce((a,x)=>a+x.min,0)||1,W=ok.reduce((a,x)=>a+x.w,0)||1;
+  const cut=use.filter(x=>x.r<x.revAll||x.n<x.nwAll);
+  let h='<div class="panel cmw"><div class="cmtop"><div><h3>Учи сè за денес</h3><p class="note">'+(cnt?cnt+' картички · околу '+hm(T*6e4):'Нема картички на ред.')+(cr.length?'<br>Cram mode се учи посебно: '+cr.map(x=>esc(x.name)).join(', ')+'.':'')+'</p></div>'+
+    '<div class="cmbud"><span class="note">Колку време имаш?</span>'+obSeg('Колку време имаш',BUD.map(([v,t])=>['data-bud="'+v+'"',t,B===v]))+'</div>'+(cnt?'<button class="b pri" data-act="cmstart">Започни</button>':'')+'</div>';
+  if(cnt){h+='<div class="cmbar" aria-hidden="true">'+act.map(x=>'<i style="width:'+(x.min/T*100).toFixed(1)+'%;background:'+x.color+'"></i>').join('')+'</div><div class="cmrows">'+
+    use.map(x=>'<div class="cmr"><span class="cmn2">'+'<i class="sdot" style="background:'+x.color+'"></i><span><b>'+esc(x.name)+'</b><small class="'+(x.hot?'hot':'')+'">'+esc(x.why)+'</small></span></span><span class="cmnum"><b>'+Math.round(x.w/W*100)+'%</b><span>'+x.r+(x.r<x.revAll?' од '+x.revAll:'')+' повт.</span><span>'+x.n+(x.n<x.nwAll?' од '+x.nwAll:'')+(x.n===1&&x.nwAll<=1?' нова':' нови')+'</span><span>'+(x.min?hm(x.min*6e4):'–')+'</span></span></div>').join('')+'</div>'+
+    '<p class="note cmord"><b>Редослед:</b> '+cmOrder(act).join(' → ')+(act.length>1?' … (поголема тежина = подолги блокови)':'')+'</p>'}
+  if(cut.length&&B)h+='<p class="note cmcut">Одложени за утре: '+cut.map(x=>x.short+' '+(x.revAll-x.r+x.nwAll-x.n)).join(', ')+' картички.</p>';
+  return h+'</div>'}
+
+/* ---------- events (app.js ignores these attributes) ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.act==='onb'){subClose();return openOnb()}
+  if(t.dataset.bud!==undefined){LS.set(BUDKEY,t.dataset.bud);return renderHome()}
+  if(t.dataset.oc){const[id,r]=t.dataset.oc.split(':');return outcome(id,r==='pass')}
+  if(!OB)return;
+  if(t.dataset.obt){const id=t.dataset.obt;OB.sel=OB.sel.includes(id)?OB.sel.filter(x=>x!==id):[...OB.sel,id];return paintOnb()}
+  if(t.dataset.ob==='next'){if(!OB.sel.length)return;OB.step=2;if(!OB.sel.includes(OB.open))OB.open=OB.sel[0];paintOnb();return $('#dlg').scrollTo?.(0,0)}
+  if(t.dataset.ob==='back'){OB.step=1;return paintOnb()}
+  if(t.dataset.ob==='done')return obDone();
+  if(t.dataset.obo){OB.open=OB.open===t.dataset.obo?null:t.dataset.obo;return paintOnb()}
+  const pv=k=>{const[id,v]=t.dataset[k].split(':');return[OB.g[id],v]};
+  if(t.dataset.obm){const[g,v]=pv('obm');g.mode=v;return paintOnb()}
+  if(t.dataset.obch){const[g,v]=pv('obch');g.chance=+v;return paintOnb()}
+  if(t.dataset.obi){const[g,v]=pv('obi');g.imp=+v;return paintOnb()}});
+document.addEventListener('change',e=>{const t=e.target;if(!OB||!t.dataset)return;
+  if(t.dataset.obd){const[id,k]=t.dataset.obd.split(':'),g=OB.g[id];if(k==='s')g.date=t.value;else g.kols[+k].date=t.value;return paintOnb()}
+  if(t.dataset.obr){const[id,k]=t.dataset.obr.split(':'),g=OB.g[id];g.kols[+k].res=t.value||null;if(t.value==='fail'){g.mode='ses';g.chance=1}else if(g.kols[0].res==='pass'&&g.kols[1].res==='pass')g.mode='done';return paintOnb()}});
+document.addEventListener('close',e=>{if(e.target.id==='dlg')OB=null},true);

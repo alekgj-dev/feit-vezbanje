@@ -353,3 +353,36 @@ textarea.code{min-height:240px}
   .pomo{inset:0;width:auto;max-height:none;border-radius:0;z-index:40;padding:calc(20px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));box-shadow:none}
   .phd b{font-size:28px;letter-spacing:-.02em}.pring{width:260px;height:260px;margin-top:6px}.ptime{font-size:58px}.pgo{min-width:150px;min-height:60px}
   .pomob.on span{font-size:13px}.pbrk{inset:56px 0 70px}}
+/* ---------- Предмети и приоритети (stage.js) ---------- */
+.ob h2{margin:2px 0 6px}.ob>.note{margin:0 0 16px}
+.obk{margin:0;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.02em}
+.obl{background:var(--card2);border-radius:16px;overflow:hidden}
+.obr{width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:60px;border-bottom:1px solid var(--sep);cursor:pointer}
+.obr:last-child{border-bottom:0}.obr>span{flex:1;display:flex;flex-direction:column}.obr small,.obh small{font-size:13px;color:var(--mute)}
+.obx{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:transparent;flex:none}.obx svg{width:15px;height:15px}
+.obr[aria-pressed=true] .obx{background:var(--blue);border-color:var(--blue);color:#fff}
+.obc{background:var(--card2);border-radius:16px;padding:6px 14px;margin:0 0 10px}
+.obh{width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;display:flex;align-items:center;gap:10px;padding:8px 0;min-height:48px;cursor:pointer}.obh>span{flex:1;display:flex;flex-direction:column}
+.obb{font-style:normal;font-size:12px;font-weight:700;border-radius:99px;padding:4px 9px;white-space:nowrap;background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--bluet)}
+.obb.hot{background:var(--red);color:#fff}.obb.low{background:var(--fill);color:var(--mute)}
+.obd{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--sep);padding:12px 0 10px}.obd .note{margin:0;font-size:13px}
+.obl2{margin:2px 0 -2px;font-size:13px;font-weight:600;color:var(--mute)}
+.obs{display:flex;background:var(--fill);border-radius:9px;padding:2px;gap:2px}
+.obs button{flex:1;border:0;background:none;color:var(--ink);font:500 14px var(--font);min-height:36px;border-radius:7px;cursor:pointer;padding:0 8px;white-space:nowrap}
+.obs button[aria-pressed=true]{background:var(--segon);box-shadow:0 3px 8px #0000001f}
+.obs button.last[aria-pressed=true]{background:var(--red);color:#fff}
+.obrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px}.obrow span{flex:1 1 120px}
+.obrow input,.obrow select{font:400 15px var(--font);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:6px 8px;min-height:38px}
+.hbadge{font-weight:600;color:var(--bluet)}.hbadge.hot{color:var(--redt)}
+.ocq{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-bottom:16px;padding-block:18px}.ocq h3{margin:0 0 2px}.ocq .note{margin:0}.ocq .btns{margin:0}
+.cmw{margin-bottom:16px;display:flex;flex-direction:column;gap:14px}
+.cmtop{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 20px}.cmtop>div:first-child{flex:1 1 220px}.cmtop h3{margin:0 0 4px}.cmtop .note{margin:0}
+.cmbud{display:flex;flex-direction:column;gap:6px}.cmbud .note{font-size:13px}
+.cmbar{display:flex;height:12px;border-radius:99px;overflow:hidden;gap:2px;background:var(--grey)}
+.cmrows{display:flex;flex-direction:column}
+.cmr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:10px 0;border-top:1px solid var(--sep);font-size:15px}
+.cmn2{flex:1 1 260px;display:flex;align-items:flex-start;gap:10px}.cmn2 .sdot{width:10px;height:10px;margin:6px 0 0}.cmn2>span{display:flex;flex-direction:column}
+.cmn2 small{font-size:13px;color:var(--mute)}.cmn2 small.hot{color:var(--redt);font-weight:600}
+.cmnum{display:flex;gap:16px;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}.cmnum b{color:var(--ink);min-width:38px}
+.cmord,.cmcut{margin:0;font-size:14px}.cmcut{color:var(--oranget)}
+.cmbud .obs button{flex:none;padding:0 12px}

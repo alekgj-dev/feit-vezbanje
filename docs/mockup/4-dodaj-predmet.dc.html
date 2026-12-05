@@ -33,11 +33,13 @@ a{color:#0071e3}a:hover{color:#0058b0}
         <select style="font: 400 16px inherit; font-family: inherit; color: #1d1d1f; border: 1px solid #d2d2d7; border-radius: 10px; padding: 10px 12px; min-height: 44px; background: #fff"><option>Испит</option><option>Колоквиум</option></select>
       </label>
       <div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #6e6e73">Боја
-        <div style="display: flex; gap: 10px">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
           <sc-for list="{{colors}}" as="c" hint-placeholder-count="6">
-            <button type="button" aria-label="Боја" onClick="{{c.pick}}" style="width: 32px; height: 32px; border-radius: 50%; border: {{c.ring}}; background: {{c.hex}}; cursor: pointer; padding: 0"></button>
+            <button type="button" aria-label="Боја" onClick="{{c.pick}}" style="width: 30px; height: 30px; border-radius: 50%; border: {{c.ring}}; background: {{c.hex}}; cursor: pointer; padding: 0"></button>
           </sc-for>
+          <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: #0071e3; cursor: pointer; min-height: 30px">+ Своја боја<input type="color" value="#2f6f9f" aria-label="Своја боја" style="width: 30px; height: 30px; border: 0; padding: 0; background: none; cursor: pointer"></label>
         </div>
+        <span style="font-weight: 400; font-size: 12px">Без црвена, портокалова, жолта и зелена: тие се за нивоата на знаење.</span>
       </div>
       <div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #6e6e73">Делови (поглавја)
         <div style="display: flex; flex-wrap: wrap; gap: 8px">
@@ -80,7 +82,7 @@ class Component extends DCLogic {
     ];
     return {
       ways:ways.map(w=>({...w,ring:st.way===w.id?'2px solid #0071e3':'2px solid transparent',pick:()=>this.setState({way:w.id})})),
-      colors:['#378ADD','#D4537E','#7F77DD','#17A2B8','#A65BC8','#5E5CE6'].map(h=>({hex:h,ring:st.col===h?'3px solid #1d1d1f':'3px solid transparent',pick:()=>this.setState({col:h})}))
+      colors:['#378ADD','#1E5BB8','#4FB3E8','#5E5CE6','#7F77DD','#A65BC8','#8E3FA8','#B07BAC','#D4537E','#E066B0','#17A2B8','#0E8A8A','#8B6F5A','#A0826D','#6B7A8F','#4A4E69'].map(h=>({hex:h,ring:st.col===h?'3px solid #1d1d1f':'3px solid transparent',pick:()=>this.setState({col:h})}))
     };
   }
 }

@@ -1,6 +1,7 @@
 {
  "id": "mps",
  "name": "Микропроцесорски системи",
+ "short": "МПС",
  "color": "#A65BC8",
  "order": 4,
  "math": false,

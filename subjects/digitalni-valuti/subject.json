@@ -1,6 +1,7 @@
 {
  "id": "dv",
  "name": "Дигитални валути",
+ "short": "ДВ",
  "color": "#7F77DD",
  "order": 1,
  "math": false,

@@ -1,6 +1,7 @@
 {
  "id": "vis",
  "name": "Веројатност и статистика",
+ "short": "ВиС",
  "color": "#7F77DD",
  "order": 1,
  "math": true,
