@@ -482,3 +482,6 @@ textarea.code{min-height:240px}
 .cmhint:after{content:'';position:absolute;left:50%;top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--ink)}
 
 html:has(dialog[open]){overflow:hidden}
+/* keep the scrollbar inside the rounded corners: top/bottom borders in the panel's own color push the scroll area in */
+@media(min-width:861px){.pomo{border-top:18px solid var(--card);border-bottom:18px solid var(--card);padding-top:2px;padding-bottom:2px}}
+.dlg{border-top:18px solid var(--card);border-bottom:18px solid var(--card);padding-top:max(2px,calc(clamp(20px,3vw,30px) - 18px));padding-bottom:max(2px,calc(clamp(20px,3vw,30px) - 18px))}
