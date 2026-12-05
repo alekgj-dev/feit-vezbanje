@@ -493,8 +493,16 @@ html:has(dialog[open]){overflow:hidden}
 .kdone{text-align:center;font-size:15px;margin:6px 0 2px}
 
 /* „Каде си“: footer always in view, the subject list scrolls on its own, drag handle, hide passed */
-.dlg .ob>.btns{position:sticky;bottom:0;z-index:3;background:var(--card);margin-bottom:0;padding:12px 0 2px;box-shadow:0 -10px 14px -10px var(--card)}
-@media(min-width:861px){.ksl{max-height:calc(90vh - 250px);overflow-y:auto;padding-right:4px;scrollbar-width:thin}}
+/* the wide „Каде си“ dialog never scrolls as a whole: header and buttons stay put, the list and the subject panel scroll inside */
+#dlg.wide .dlg{display:flex;flex-direction:column;overflow:hidden;max-height:90vh;box-sizing:border-box}
+#dlg.wide .ob{display:flex;flex-direction:column;flex:1;min-height:0}
+#dlg.wide .ks{flex:1;min-height:0;align-items:stretch}
+#dlg.wide .ksl{overflow-y:auto;max-height:none}
+#dlg.wide .ksd{overflow-y:auto;min-height:0;border-top:14px solid var(--kbg,var(--card2));border-bottom:14px solid var(--kbg,var(--card2));padding-top:10px;padding-bottom:10px}
+#dlg.wide .ks.one .ksd{border-color:var(--card)}
+#dlg.wide .ob>.btns{flex:none;margin-bottom:0;padding-top:16px}
+@media(max-width:860px){#dlg.wide .dlg{max-height:100dvh;height:100dvh}#dlg.wide .ksl{overflow-y:hidden;flex:none}#dlg.wide .ksd{flex:1}}
+@media(min-width:861px){.ksl{padding-right:4px}}
 .ksw{position:relative;display:flex;flex-direction:column;flex:none;border-radius:14px}
 .ksw .ksr{width:100%;padding-left:26px}
 .kgrip{position:absolute;left:5px;top:50%;transform:translateY(-50%);z-index:2;color:var(--mute);opacity:0;font:700 12px/1 var(--font);letter-spacing:-2px;cursor:grab;touch-action:none;padding:8px 3px;user-select:none}
