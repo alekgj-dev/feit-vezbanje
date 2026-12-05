@@ -147,7 +147,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.dataset.act==='onb'){subClose();return openOnb()}
   if(t.dataset.act==='cmall'){LS.set(BUDKEY,String(budget()?0:lastH()));return renderHome()}
   if(t.dataset.budd){const v=Math.max(15,Math.min(1440,(budget()||lastH())+ +t.dataset.budd));LS.set(BUDKEY,String(v));LS.set('study-budh',String(v));return renderHome()}
-  if(t.dataset.act==='cmedit'){const i=document.createElement('input');i.className='cmin';i.inputMode='text';i.placeholder='на пр. 2:30';i.setAttribute('aria-label','Колку време имаш (на пр. 2:30, 90 мин, 1.5 ч)');i.value='';t.replaceWith(i);i.focus();
+  if(t.dataset.act==='cmedit'){const i=document.createElement('input');i.className='cmin';i.inputMode='text';const cur=budget()||lastH();i.value=Math.floor(cur/60)+':'+pad(cur%60);const tip=document.createElement('span');tip.className='cmhint';tip.setAttribute('role','tooltip');tip.textContent='Напиши време: 2:30 · 90 мин · 1.5 ч';t.closest('.cmstep').appendChild(tip);i.setAttribute('aria-label','Колку време имаш (на пр. 2:30, 90 мин, 1.5 ч)');t.replaceWith(i);i.focus();i.select();
     let done=false;const fin=ok=>{if(done)return;done=true;const v=ok?parseTime(i.value):0;if(v){LS.set(BUDKEY,String(v));LS.set('study-budh',String(v))}renderHome()};
     i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fin(true)}if(e.key==='Escape'){e.preventDefault();fin(false)}});i.addEventListener('blur',()=>fin(true));return}
   if(t.dataset.act==='cmtog'){LS.set('study-cmopen',LS.get('study-cmopen')==='1'?'':'1');return renderHome()}

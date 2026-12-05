@@ -475,3 +475,8 @@ textarea.code{min-height:240px}
 /* time row: stepper, Сè по план and Започни all 44px tall */
 .cmstep{height:44px;box-sizing:border-box}.cmstep .pst{width:36px;height:36px}.cmstep .cmtime,.cmstep .cmin{min-height:36px}
 .cmall.b.sm{min-height:44px;padding:0 18px;font-size:15px}
+
+.cmtop .cmstep,.cmtop .cmcus .cmall,.cmtop [data-act=cmstart]{height:44px;min-height:44px;box-sizing:border-box}
+.cmstep{position:relative;border-radius:99px;padding:4px}.cmstep .pst{border-radius:50%}
+.cmhint{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);white-space:nowrap;background:var(--ink);color:var(--bg);font:500 13px var(--font);padding:7px 11px;border-radius:10px;pointer-events:none;z-index:5;box-shadow:0 6px 18px #0000002e}
+.cmhint:after{content:'';position:absolute;left:50%;top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--ink)}
