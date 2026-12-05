@@ -155,7 +155,9 @@ if (anyMath) {
   kjs = '<script>' + read(path.join(V, 'katex.min.js')) + '</script>\n';
 }
 const src = f => read(path.join(ROOT, 'src', f));
+const ICON = fs.readFileSync(path.join(ROOT, 'src', 'icon.png')).toString('base64');
 const html = '<!DOCTYPE html>\n<html lang="mk">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Вежбање</title>\n' +
+  '<link rel="icon" type="image/png" href="data:image/png;base64,' + ICON + '">\n<link rel="apple-touch-icon" href="data:image/png;base64,' + ICON + '">\n' +
   '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">\n' +
   '<style>\n' + kcss + '\n' + src('style.css') + '</style>\n</head>\n<body>\n' + src('body.html') +
   json('app-subjects', subjects.map(x => x.meta)) + subjects.map(x => json('q-' + x.meta.id, x.qs) + json('f-' + x.meta.id, x.full) + json('i-' + x.meta.id, x.imgs)).join('') +
