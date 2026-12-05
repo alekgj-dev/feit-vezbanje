@@ -480,3 +480,5 @@ textarea.code{min-height:240px}
 .cmstep{position:relative;border-radius:12px;padding:4px}
 .cmhint{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);white-space:nowrap;background:var(--ink);color:var(--bg);font:500 13px var(--font);padding:7px 11px;border-radius:10px;pointer-events:none;z-index:5;box-shadow:0 6px 18px #0000002e}
 .cmhint:after{content:'';position:absolute;left:50%;top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--ink)}
+
+html:has(dialog[open]){overflow:hidden}

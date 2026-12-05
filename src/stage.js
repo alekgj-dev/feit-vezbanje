@@ -83,7 +83,7 @@ function obCard(s,sh){const g=OB.g[s.id],nd=nodeOf(g),w=wOf(s,stOf(g)),sc=scopeS
     '<div><p class="kcap">КОЛКУ ТИ Е ВАЖЕН?</p><div class="kimps">'+imp+'</div><div class="kshare">Денес добива <b>'+(sh[s.id]||0)+'%</b> од времето за учење.</div></div></div>')+'</section>'}
 const kres=(g,ok)=>{if(g.mode==='kol'){const k=kolIx(g);g.kols[k].res=ok?'pass':'fail';if(!ok){g.mode='ses';g.chance=1;g.date=''}else if(k===1)g.mode='done'}else if(g.mode==='ses'){if(ok)g.mode='done';else{g.chance=Math.min(3,(g.chance||1)+1);g.date=''}}};
 function obList(sh){return'<nav class="ksl" aria-label="Предмети">'+SUBS.filter(s=>OB.sel.includes(s.id)).map(s=>{const g=OB.g[s.id],nd=nodeOf(g),hot=nd===4;
-  return'<button type="button" class="ksr'+(OB.open===s.id?' on':'')+'" data-obo="'+s.id+'" aria-current="'+(OB.open===s.id)+'"><span class="ksr1">'+sdot(s)+'<b>'+esc(s.name)+'</b><em class="'+(hot?'hot':'')+'">'+(nd===5?'✓':(sh[s.id]||0)+'%')+'</em></span><span class="ksr2">'+[0,1,2,3,4].map(i=>'<i class="'+(i<nd?'p '+markOf(g,i):i===nd?(hot?'h':'n'):'')+'"></i>').join('')+'<small class="'+(hot?'hot':'')+'">'+NODES[nd]+'</small></span></button>'}).join('')+'</nav>'}
+  return'<button type="button" class="ksr'+(OB.open===s.id?' on':'')+'" data-obo="'+s.id+'" aria-current="'+(OB.open===s.id)+'"><span class="ksr1">'+sdot(s)+'<b>'+esc(s.name)+'</b><em class="'+(hot?'hot':'')+'">'+(nd===5?'✓':(sh[s.id]||0)+'%')+'</em></span><span class="ksr2">'+[0,1,2,3,4].filter(i=>markOf(g,i)!=='skip').map(i=>'<i class="'+(i<nd?'p '+markOf(g,i):i===nd?(hot?'h':'n'):'')+'"></i>').join('')+'<small class="'+(hot?'hot':'')+'">'+NODES[nd]+'</small></span></button>'}).join('')+'</nav>'}
 function paintOnb(){const c=$('#dlgc');let h;
   if(OB.step===1){h='<div class="ob"><p class="obk">'+(LS.get(MYKEY)===null?'ДОБРЕДОЈДЕ ВО ВЕЖБАЊЕ · ЧЕКОР 1 ОД 2':'ЧЕКОР 1 ОД 2')+'</p><h2>Кои предмети ги имаш?</h2><p class="note">Ќе ги гледаш само овие. Можеш да ги смениш подоцна во Поставки.</p><div class="obl">'+
     SUBS.map(s=>{const on=OB.sel.includes(s.id),n=lOf(s.id).length;return'<button type="button" class="obr" data-obt="'+s.id+'" aria-pressed="'+on+'">'+sdot(s)+'<span><b>'+esc(s.name)+'</b><small>'+n+' '+(s.math?'задачи':'прашања')+'</small></span><i class="obx">'+CHK+'</i></button>'}).join('')+
@@ -173,9 +173,12 @@ function celebrate(){
     v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.22,t+.02);v.gain.exponentialRampToValueAtTime(.0001,t+(k===4?.9:.35));o.connect(v).connect(c.destination);o.start(t);o.stop(t+1)})}catch(e){}
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const cv=document.createElement('canvas'),dl=document.querySelector('dialog[open]');cv.className='confetti';cv.setAttribute('aria-hidden','true');(dl||document.body).appendChild(cv);
-  const W=cv.width=innerWidth*devicePixelRatio,H=cv.height=innerHeight*devicePixelRatio,x=cv.getContext('2d'),C=['#0a84ff','#ff453a','#ffd60a','#30d158','#bf5af2','#ff9f0a','#64d2ff'],P=[];
-  for(let i=0;i<180;i++){const a=-Math.PI/2+(Math.random()-.5)*1.4,sp=(10+Math.random()*14)*devicePixelRatio,side=i%2?.2:.8;
-    P.push({x:W*side,y:H*.95,vx:Math.cos(a)*sp*(side<.5?1:-1)*.6+(Math.random()-.5)*6,vy:Math.sin(a)*sp,r:Math.random()*6,vr:(Math.random()-.5)*.4,w:(6+Math.random()*6)*devicePixelRatio,h:(3+Math.random()*4)*devicePixelRatio,c:C[i%C.length]})}
+  const R=devicePixelRatio,W=cv.width=innerWidth*R,H=cv.height=innerHeight*R,x=cv.getContext('2d'),C=['#0a84ff','#ff453a','#ffd60a','#30d158','#bf5af2','#ff9f0a','#64d2ff'],P=[];
+  const pt=CPT&&performance.now()-CPT[2]<1500?CPT:[innerWidth/2,innerHeight/2],ox=pt[0]*R,oy=pt[1]*R;
+  for(let i=0;i<280;i++){const a=Math.random()*Math.PI*2,sp=(5+Math.random()*21)*R;
+    P.push({x:ox,y:oy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-4*R,r:Math.random()*6,vr:(Math.random()-.5)*.4,w:(6+Math.random()*6)*R,h:(3+Math.random()*4)*R,c:C[i%C.length]})}
   const t0=performance.now();(function f(now){const k=(now-t0)/1000;x.clearRect(0,0,W,H);
-    P.forEach(p=>{p.vy+=.45*devicePixelRatio;p.vx*=.99;p.vy*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.globalAlpha=Math.max(0,1-Math.max(0,k-2.2));x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()});
+    P.forEach(p=>{p.vy+=.35*R;p.vx*=.96;p.vy*=.97;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.globalAlpha=Math.max(0,1-Math.max(0,k-2)/1.2);x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()});
     if(k<3.2)requestAnimationFrame(f);else cv.remove()})(t0)}
+/* where the last tap was, so confetti bursts from the button that was pressed */
+let CPT=null;document.addEventListener('pointerdown',e=>{CPT=[e.clientX,e.clientY,performance.now()]},true);
