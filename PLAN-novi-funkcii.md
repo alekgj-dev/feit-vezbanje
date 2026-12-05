@@ -115,10 +115,28 @@ One Worker in `worker/`, deployed by the owner on their own free Cloudflare acco
 |---|---|
 | 1. Избор на предмети, приоритети, „Учи сè за денес“ | **готово** (branch `faza-1`, Claude). Останува: `"kol"` во subject.json на 4-те предмети |
 | 2. Помодоро | **готово** (branch `pomodoro`, Claude) |
+| Поправки по 1 и 2, нов „Каде си“ | **готово** (на `main`, Claude) |
 | 3. Уредување | не е почната |
 | 4. Свои предмети (рачно и со AI) | не е почната |
 | 5. Апликација за телефон | не е почната |
 | 6. Синхронизација и „Испрати на GitHub“ | не е почната |
+
+## Што останува (по ред)
+
+Фазите 1 и 2 и сите поправки по нив се готови и се на `main`. Останува:
+
+1. **`"kol"` за 4-те постоечки предмети** (мало, му треба на сопственикот). Во `subjects/<id>/subject.json` за ДВ, ВиС, ДС и МПС: кои делови (`sections`) се за 1-ви, а кои за 2-ри колоквиум, на пр. `"kol": [[0,1,2],[3,4]]`. Сопственикот треба да ја каже поделбата. Додека ја нема, колоквиумот ги опфаќа сите делови и „Сега учиш само: …“ не се прикажува.
+2. **Фаза 3: Уредување.** Нов таб „Уредување“, прашањето се уредува на место, преклоп `<id>-edits` во localStorage, пилула „Врати сè / Испрати поправки“. Целиот опис е горе. Мокап: `docs/mockup/` (Editor).
+3. **Фаза 4: Свои предмети (рачно и со AI).** „+ Додај предмет“ на првото отворање и во „Предмети и приоритети“ (уште го нема), волшебник во 4 чекори, 16 бои + „Своја боја“ (бојата да може да се смени и за постоечките предмети во Поставки), промпт во апликацијата, увоз на .zip во IndexedDB, `src/validate.js` заеднички за `build.mjs` и увозот. Мокапи: AddSubject, AiGuide.
+4. **Фаза 5: Апликација за телефон.** `manifest.webmanifest`, икони (веќе ја има `src/icon.png`) и service worker за работа без интернет. Да се проверат новите екрани на 375px.
+5. **Фаза 6: Синхронизација и „Испрати на GitHub“.** Cloudflare Worker во `worker/`: код за синхронизација (спојување по картичка, не цел предмет) и PR преку GitHub токен. **Сопственикот** го прави Cloudflare профилот и fine-grained токенот, не AI. Треба да се синхронизираат и: `study-subjects`, `study-budget`, `study-budh`, `S.set.stage`, `study-pomo` (`set` и `days`).
+
+Правила што важат за сè ново (научено од поправките):
+- Без природни контроли на прелистувачот: без `<input type="date">` (се користи календарот на апликацијата), без изглед на `<select>` (`src/select.js` го заменува), без бело/црно „избрано“ (избраното е полно сино `var(--blue)` или подигнато сиво како табовите).
+- Копчињата во ист ред се со иста висина (44px). Секое копче има мала анимација на притисок (`:active` scale .96).
+- Лизгачите во заоблени панели се тенки и не стигаат до аглите (`::-webkit-scrollbar-track{margin:22px 0}`).
+- Совети за полиња се балонче над полето, не placeholder што се сече.
+- Без црвено во јазлите на патот; положен чекор е полн зелен со ✓.
 
 Phase 2 is done: don't redo it. What was built, so other phases can fit around it:
 - All code is in `src/pomodoro.js` (own IIFE, added by `build.mjs` after `app.js`) and a „Помодоро“ block at the end of `src/style.css`.
@@ -136,7 +154,9 @@ Phase 1 is done: don't redo it. What was built:
 - Still open: `"kol"` (sections per kolokvium) for the 4 existing subjects. Until then a kolokvium covers all sections.
 
 Fixes after Phase 1 (branch `faza-1-popravki`):
-- „Учи сè“: details fold away („Што има денес по предмети“), „Свое“ time with −/+ in 30 min steps (any minutes in `study-budget`), a warning when a subject needs ≥ 60 new cards a day. Calendar shows hours from 60 min up.
-- „Предмети и приоритети“ is a button next to the „Сите предмети“ title (removed from the subject menu).
+- „Учи сè“: details fold away („Што има денес по предмети“), time is a −/+ stepper in 15 min steps; tap the time to type it („2:30“, „90 мин“, „1.5 ч“; a number ≤ 12 is hours) with a hint bubble above; „Сè по план“ next to it (`study-budget` 0 = everything, `study-budh` = last chosen time), a warning when a subject needs ≥ 60 new cards a day. Calendar shows hours from 60 min up.
+- „Предмети и приоритети“ is a button on the right of the „Сите предмети“ title row (not in the subject menu).
 - `src/select.js` (after app.js in the build) replaces every native `<select>` with an app-styled list; the hidden `<select>` keeps the value and fires `change`, so app code is unchanged. Don't add native-looking controls: no `<select>` styling of its own, no `<input type="date">`.
 - Done: „Каде си“ redesign per mockup `docs/mockup/1-kade-si-nov.dc.html`: subject list with progress line and share %, „патот на предметот“ (6 tappable nodes), the app's own month calendar with dots for other subjects' dates, importance with signal bars, „Денес добива X%“. Full screen on phones.
+- „Каде си“ after feedback: path nodes are 1-ви колоквиум, 2-ри колоквиум, 1-ви испит, 2-ри испит, 3-ти испит (= последна шанса), Положен. Nothing is marked at the start; a passed step is solid green with ✓, a failed or missed one is hollow with a grey ✕; steps that were never needed are hidden after passing and the rest spread out. Tapping a later node fills in the earlier ones. „Положен“ is locked until the 1-ви колоквиум is passed or you are at an exam; tapping it asks „Го положи …?“ and „Да, положив!“ plays a chime and confetti (`celebrate()` in stage.js, also used by the „Дали положи?“ prompt on home).
+- Pomodoro: the selected length is solid blue. Slim scrollbars in the Pomodoro panel and dialogs.
