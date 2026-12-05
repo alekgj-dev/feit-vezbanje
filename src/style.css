@@ -516,3 +516,12 @@ html:has(dialog[open]){overflow:hidden}
 .kshid{border:0;background:none;color:var(--blue);font:500 14px var(--font);text-align:left;padding:10px 13px;cursor:pointer;flex:none;min-height:44px;border-radius:12px}
 .kshid:hover{background:var(--fill)}
 @media(max-width:860px){.ksw{min-width:200px}.ksw .ksr{min-width:0}}
+/* „Каде си“: more room for the subject panel, so the calendar usually fits without scrolling */
+@media(min-width:861px){#dlg.wide{max-height:96vh}#dlg.wide .dlg{max-height:96vh}}
+#dlg.wide .ob>h2{margin-bottom:2px}#dlg.wide .ob>.note{margin-top:0}
+#dlg.wide .ksd{gap:10px}#dlg.wide .kcols{gap:18px}
+#dlg.wide .kcal{padding:10px 12px;gap:4px}#dlg.wide .kday{width:34px;height:34px}
+#dlg.wide .kimps{gap:6px}#dlg.wide .kimp{padding:9px 12px}
+#dlg.wide .ksd{border-top-width:12px;border-bottom-width:12px;padding-top:6px;padding-bottom:6px}
+#dlg.wide .kday{width:32px;height:32px}#dlg.wide .kcal .note{font-size:11.5px}
+#dlg.wide .kpath{padding-top:0}#dlg.wide .kcap{margin-top:2px}
