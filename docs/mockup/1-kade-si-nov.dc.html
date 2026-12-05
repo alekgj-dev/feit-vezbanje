@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="mk">
+<head>
+<meta charset="utf-8">
+<title>Каде си со предметите (нов изглед)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0a84ff}a:hover{color:#64a8ff}
+</style>
+</helmet>
+<div style="width: 1120px; height: 800px; box-sizing: border-box; background: #000; color: #f5f5f7; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; padding: 36px 40px; display: flex; flex-direction: column; gap: 22px">
+  <div style="display: flex; align-items: flex-end; gap: 16px">
+    <div style="flex: 1">
+      <h1 style="margin: 0 0 4px; font-size: 32px; font-weight: 700; letter-spacing: -.02em">Каде си со предметите?</h1>
+      <p style="margin: 0; font-size: 15px; color: #98989d">Допри каде си на патот. Од ова зависи колку време добива секој предмет.</p>
+    </div>
+    <a href="#" style="background: #0a84ff; color: #fff; text-decoration: none; font-weight: 600; min-height: 44px; padding: 0 22px; border-radius: 99px; display: inline-flex; align-items: center">Готово</a>
+  </div>
+  <div style="flex: 1; display: flex; gap: 28px; min-height: 0">
+    <nav aria-label="Предмети" style="width: 300px; flex: none; display: flex; flex-direction: column; gap: 4px">
+      <sc-for list="{{subs}}" as="s" hint-placeholder-count="4">
+        <button type="button" onClick="{{s.pick}}" style="border: 0; text-align: left; font: inherit; color: inherit; background: {{s.bg}}; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; cursor: pointer">
+          <span style="display: flex; align-items: center; gap: 10px"><i style="width: 10px; height: 10px; border-radius: 50%; background: {{s.color}}; flex: none"></i><b style="font-size: 15px; flex: 1">{{s.name}}</b><span style="font-size: 12px; font-weight: 700; color: {{s.tagc}}">{{s.share}}</span></span>
+          <span style="display: flex; align-items: center; gap: 4px; padding-left: 20px">
+            <sc-for list="{{s.dots}}" as="d" hint-placeholder-count="5"><i style="width: 18px; height: 4px; border-radius: 2px; background: {{d}}"></i></sc-for>
+            <span style="font-size: 12px; color: {{s.tagc}}; margin-left: 8px">{{s.where}}</span>
+          </span>
+        </button>
+      </sc-for>
+    </nav>
+    <section style="flex: 1; min-width: 0; background: #1c1c1e; border-radius: 26px; padding: 28px 32px; display: flex; flex-direction: column; gap: 24px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <i style="width: 12px; height: 12px; border-radius: 50%; background: {{cur.color}}"></i>
+        <h2 style="margin: 0; font-size: 24px; flex: 1">{{cur.name}}</h2>
+        <sc-if value="{{cur.hot}}" hint-placeholder-val="{{ false }}"><span style="background: #ff453a; color: #fff; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 5px 11px">Последна шанса</span></sc-if>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <p style="margin: 0; font-size: 13px; font-weight: 600; color: #98989d; letter-spacing: .02em">ПАТОТ НА ПРЕДМЕТОТ</p>
+        <div style="position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding-top: 6px">
+          <i style="position: absolute; left: 8%; right: 8%; top: 22px; height: 2px; background: #3a3a3c"></i>
+          <sc-for list="{{nodes}}" as="n" hint-placeholder-count="6">
+            <button type="button" onClick="{{n.pick}}" style="position: relative; border: 0; background: none; color: inherit; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; padding: 0">
+              <span style="width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: {{n.bg}}; box-shadow: {{n.ring}}; color: {{n.ink}}; font-size: 14px; font-weight: 700">{{n.mark}}</span>
+              <span style="font-size: 13px; font-weight: {{n.fw}}; color: {{n.lab}}; text-align: center; line-height: 1.25">{{n.label}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; gap: 24px; align-items: flex-start">
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 10px">
+          <p style="margin: 0; font-size: 13px; font-weight: 600; color: #98989d; letter-spacing: .02em">КОГА Е {{curWhen}}</p>
+          <div style="background: #2c2c2e; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; align-items: center"><b style="flex: 1; font-size: 15px">Декември 2026</b><span style="color: #0a84ff; font-size: 20px; padding: 0 8px">‹</span><span style="color: #0a84ff; font-size: 20px; padding: 0 8px">›</span></div>
+            <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; font-size: 11px; color: #98989d"><span>П</span><span>В</span><span>С</span><span>Ч</span><span>П</span><span>С</span><span>Н</span></div>
+            <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px">
+              <sc-for list="{{days}}" as="d" hint-placeholder-count="35">
+                <button type="button" onClick="{{d.pick}}" style="border: 0; background: {{d.bg}}; color: {{d.ink}}; font: 600 13px inherit; font-family: inherit; height: 34px; border-radius: 50%; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0">{{d.n}}<i style="width: 4px; height: 4px; border-radius: 50%; background: {{d.dot}}"></i></button>
+              </sc-for>
+            </div>
+            <span style="font-size: 12px; color: #98989d">Точките се рокови по другите предмети.</span>
+          </div>
+        </div>
+        <div style="width: 300px; flex: none; display: flex; flex-direction: column; gap: 10px">
+          <p style="margin: 0; font-size: 13px; font-weight: 600; color: #98989d; letter-spacing: .02em">КОЛКУ ТИ Е ВАЖЕН?</p>
+          <sc-for list="{{imps}}" as="m" hint-placeholder-count="3">
+            <button type="button" onClick="{{m.pick}}" style="border: 0; text-align: left; font: inherit; color: inherit; background: {{m.bg}}; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; cursor: pointer">
+              <span style="display: flex; align-items: flex-end; gap: 3px; height: 18px"><i style="width: 5px; height: 7px; border-radius: 2px; background: {{m.b1}}"></i><i style="width: 5px; height: 12px; border-radius: 2px; background: {{m.b2}}"></i><i style="width: 5px; height: 18px; border-radius: 2px; background: {{m.b3}}"></i></span>
+              <span style="display: flex; flex-direction: column"><b style="font-size: 15px">{{m.t}}</b><span style="font-size: 12px; color: #98989d">{{m.s}}</span></span>
+            </button>
+          </sc-for>
+          <div style="margin-top: 6px; background: #0a84ff1f; border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.45">Денес добива <b>{{curShare}}</b> од времето за учење.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":800}}'>
+class Component extends DCLogic {
+  constructor(p){super(p);this.state={sel:'dv',st:{dv:{node:4,imp:3,day:20},ds:{node:3,imp:3,day:8},mps:{node:4,imp:3,day:27},vis:{node:3,imp:2,day:0}}}}
+  set(patch){const s=this.state,id=s.sel;this.setState({st:{...s.st,[id]:{...s.st[id],...patch}}})}
+  renderVals(){
+    const S=this.state,base=[{id:'dv',name:'Дигитални валути',color:'#7F77DD'},{id:'ds',name:'Дистрибуирани системи',color:'#17A2B8'},{id:'mps',name:'Микропроцесорски системи',color:'#A65BC8'},{id:'vis',name:'Веројатност и статистика',color:'#D4537E'}];
+    const LBL=['1. колоквиум','2. колоквиум','1. шанса','2. шанса','Последна шанса','Положен'],SH=['1. кол.','2. кол.','1. шанса','2. шанса','Последна','Положен'];
+    const W=id=>{const x=S.st[id];return [.6,1,1.5][x.imp-1]*(x.node===4?3:x.node===3?1.5:1)*(x.node===5?0:1)};const tot=base.reduce((a,b)=>a+W(b.id),0)||1;
+    const cur=S.st[S.sel],cb=base.find(b=>b.id===S.sel);
+    const dotsOf=x=>[0,1,2,3,4].map(i=>i<x.node?'#636366':i===x.node?(x.node===4?'#ff453a':'#0a84ff'):'#3a3a3c');
+    const others={8:'#17A2B8',27:'#A65BC8',20:'#7F77DD'};
+    return {
+      subs:base.map(b=>{const x=S.st[b.id];return {...b,bg:S.sel===b.id?'#1c1c1e':'transparent',dots:dotsOf(x),where:SH[x.node],tagc:x.node===4?'#ff6961':'#98989d',share:x.node===5?'✓':Math.round(W(b.id)/tot*100)+'%',pick:()=>this.setState({sel:b.id})}}),
+      cur:{...cb,hot:cur.node===4},
+      curWhen:(cur.node<2?LBL[cur.node].toUpperCase():'ИСПИТОТ'),
+      curShare:Math.round(W(S.sel)/tot*100)+'%',
+      nodes:LBL.map((l,i)=>{const past=i<cur.node,now=i===cur.node,red=now&&i===4;return {label:l,mark:past?'✓':i===5?'★':now?'':'',
+        bg:now?(red?'#ff453a':'#0a84ff'):past?'#3a3a3c':'#1c1c1e',ring:now?'0 0 0 5px '+(red?'#ff453a40':'#0a84ff40'):'inset 0 0 0 2px #48484a',ink:past?'#98989d':'#fff',
+        lab:now?'#fff':past?'#636366':'#98989d',fw:now?'700':'500',pick:()=>this.set({node:i})}}),
+      days:Array.from({length:35},(_,k)=>{const n=k-1;const valid=n>=1&&n<=31,on=valid&&n===cur.day;return {n:valid?n:'',bg:on?'#0a84ff':'transparent',ink:on?'#fff':n===5?'#0a84ff':'#f5f5f7',dot:valid&&!on&&others[n]&&others[n]!==cb.color?others[n]:'transparent',pick:()=>valid&&this.set({day:n})}}),
+      imps:[['Може да чека','ќе го полагам кога ќе стигнам'],['Нормално','како и другите'],['Мора да го положам','му давам предност']].map(([t,s],i)=>{const on=cur.imp===i+1,c=on?'#0a84ff':'#48484a';return {t,s,bg:on?'#0a84ff26':'#2c2c2e',b1:c,b2:i>=1?c:'#3a3a3c',b3:i>=2?c:'#3a3a3c',pick:()=>this.set({imp:i+1})}})
+    };
+  }
+}
+</script>
+</body>
+</html>

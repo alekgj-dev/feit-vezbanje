@@ -79,7 +79,8 @@ function outcome(id,ok){const s=SUBS.find(x=>x.id===id);if(!s)return;let ask=fal
 
 /* ---------- „Учи сè за денес“: time split by weight ---------- */
 const BUD=[[30,'30 мин'],[60,'1 ч'],[120,'2 ч'],[0,'Сè по план']];
-const budget=()=>{const v=+(LS.get(BUDKEY)||0);return BUD.some(b=>b[0]===v)?v:0};
+/* any number of minutes; the presets are only shortcuts, „Свое“ = anything else (steps of 30 min) */
+const budget=()=>{const v=+(LS.get(BUDKEY)||0);return v>=0&&v<=1440?v:0};
 /* each subject gets budget × w/Σw minutes: due reviews first, then new; leftover goes on by weight. 0 = everything. */
 function cmAlloc(ls,B){const RM=estMin(0,1),NM=estMin(1,0),W=ls.reduce((a,x)=>a+x.w,0)||1;
   const out=ls.map(x=>({...x,revAll:x.rev.length,nwAll:x.nw.length,r:x.rev.length,n:x.nw.length}));
@@ -94,17 +95,23 @@ function cmCardHTML(){const ls=cmLists(),ok=ls.filter(x=>x.ok),cr=ls.filter(x=>x
   const B=budget(),use=cmAlloc(ok,B),act=use.filter(x=>x.rev.length+x.nw.length),cnt=act.reduce((a,x)=>a+x.rev.length+x.nw.length,0),T=act.reduce((a,x)=>a+x.min,0)||1,W=ok.reduce((a,x)=>a+x.w,0)||1;
   const cut=use.filter(x=>x.r<x.revAll||x.n<x.nwAll);
   let h='<div class="panel cmw"><div class="cmtop"><div><h3>Учи сè за денес</h3><p class="note">'+(cnt?cnt+' картички · околу '+hm(T*6e4):'Нема картички на ред.')+(cr.length?'<br>Cram mode се учи посебно: '+cr.map(x=>esc(x.name)).join(', ')+'.':'')+'</p></div>'+
-    '<div class="cmbud"><span class="note">Колку време имаш?</span>'+obSeg('Колку време имаш',BUD.map(([v,t])=>['data-bud="'+v+'"',t,B===v]))+'</div>'+(cnt?'<button class="b pri" data-act="cmstart">Започни</button>':'')+'</div>';
-  if(cnt){h+='<div class="cmbar" aria-hidden="true">'+act.map(x=>'<i style="width:'+(x.min/T*100).toFixed(1)+'%;background:'+x.color+'"></i>').join('')+'</div><div class="cmrows">'+
+    '<div class="cmbud"><span class="note">Колку време имаш?</span>'+obSeg('Колку време имаш',[...BUD.map(([v,t])=>['data-bud="'+v+'"',t,B===v]),['data-bud="c"','Свое',!BUD.some(b=>b[0]===B)]])+(BUD.some(b=>b[0]===B)?'':'<span class="cmcus"><button class="pst" data-budd="-30" aria-label="30 минути помалку">−</button><b>'+hm(B*6e4)+'</b><button class="pst" data-budd="30" aria-label="30 минути повеќе">+</button></span>')+'</div>'+(cnt?'<button class="b pri" data-act="cmstart">Започни</button>':'')+'</div>';
+  const open=LS.get('study-cmopen')==='1';
+  if(cnt)h+='<div class="cmbar" aria-hidden="true">'+act.map(x=>'<i style="width:'+(x.min/T*100).toFixed(1)+'%;background:'+x.color+'"></i>').join('')+'</div><button class="cmtog" data-act="cmtog" aria-expanded="'+open+'">'+(open?'Скриј детали':'Што има денес по предмети')+'</button>';
+  if(!open)return h+'</div>';
+  if(cnt){h+='<div class="cmrows">'+
     use.map(x=>'<div class="cmr"><span class="cmn2">'+'<i class="sdot" style="background:'+x.color+'"></i><span><b>'+esc(x.name)+'</b><small class="'+(x.hot?'hot':'')+'">'+esc(x.why)+'</small></span></span><span class="cmnum"><b>'+Math.round(x.w/W*100)+'%</b><span>'+x.r+(x.r<x.revAll?' од '+x.revAll:'')+' повт.</span><span>'+x.n+(x.n<x.nwAll?' од '+x.nwAll:'')+(x.n===1&&x.nwAll<=1?' нова':' нови')+'</span><span>'+(x.min?hm(x.min*6e4):'–')+'</span></span></div>').join('')+'</div>'+
     '<p class="note cmord"><b>Редослед:</b> '+cmOrder(act).join(' → ')+(act.length>1?' … (поголема тежина = подолги блокови)':'')+'</p>'}
+  const over=ok.filter(x=>x.nwAll>=60);if(over.length)h+='<p class="note cmcut">Премногу нови на ден: '+over.map(x=>x.short+' '+x.nwAll).join(', ')+'. Додај денови или намали обем во План.</p>';
   if(cut.length&&B)h+='<p class="note cmcut">Одложени за утре: '+cut.map(x=>x.short+' '+(x.revAll-x.r+x.nwAll-x.n)).join(', ')+' картички.</p>';
   return h+'</div>'}
 
 /* ---------- events (app.js ignores these attributes) ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.act==='onb'){subClose();return openOnb()}
-  if(t.dataset.bud!==undefined){LS.set(BUDKEY,t.dataset.bud);return renderHome()}
+  if(t.dataset.bud!==undefined){const v=t.dataset.bud==='c'?(BUD.some(b=>b[0]===budget())?180:budget()):t.dataset.bud;LS.set(BUDKEY,String(v));return renderHome()}
+  if(t.dataset.budd){LS.set(BUDKEY,String(Math.max(30,Math.min(1440,budget()+ +t.dataset.budd))));return renderHome()}
+  if(t.dataset.act==='cmtog'){LS.set('study-cmopen',LS.get('study-cmopen')==='1'?'':'1');return renderHome()}
   if(t.dataset.oc){const[id,r]=t.dataset.oc.split(':');return outcome(id,r==='pass')}
   if(!OB)return;
   if(t.dataset.obt){const id=t.dataset.obt;OB.sel=OB.sel.includes(id)?OB.sel.filter(x=>x!==id):[...OB.sel,id];return paintOnb()}

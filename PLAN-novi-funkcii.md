@@ -134,3 +134,9 @@ Phase 1 is done: don't redo it. What was built:
 - subject.json got `"short"` (ДВ, ВиС, ДС, МПС) for the order line.
 - localStorage: `study-subjects` (chosen ids), `study-budget` (minutes, 0 = everything); the stage is `S.set.stage` per subject. Phase 6 must sync these.
 - Still open: `"kol"` (sections per kolokvium) for the 4 existing subjects. Until then a kolokvium covers all sections.
+
+Fixes after Phase 1 (branch `faza-1-popravki`):
+- „Учи сè“: details fold away („Што има денес по предмети“), „Свое“ time with −/+ in 30 min steps (any minutes in `study-budget`), a warning when a subject needs ≥ 60 new cards a day. Calendar shows hours from 60 min up.
+- „Предмети и приоритети“ is a button next to the „Сите предмети“ title (removed from the subject menu).
+- `src/select.js` (after app.js in the build) replaces every native `<select>` with an app-styled list; the hidden `<select>` keeps the value and fires `change`, so app code is unchanged. Don't add native-looking controls: no `<select>` styling of its own, no `<input type="date">`.
+- Next: „Каде си“ redesign per mockup `docs/mockup/1-kade-si-nov.dc.html` (subject list + „патот на предметот“ + the app's own calendar instead of `<input type="date">`). Not built yet.

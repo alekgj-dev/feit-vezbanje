@@ -386,3 +386,13 @@ textarea.code{min-height:240px}
 .cmnum{display:flex;gap:16px;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}.cmnum b{color:var(--ink);min-width:38px}
 .cmord,.cmcut{margin:0;font-size:14px}.cmcut{color:var(--oranget)}
 .cmbud .obs button{flex:none;padding:0 12px}
+#onbb{margin:10px 0 0}body:not(.home) #onbb{display:none}@media(min-width:600px){#ttl{display:inline-block;margin-right:14px;vertical-align:middle}#onbb{margin:0;vertical-align:middle}}
+.cmcus{display:inline-flex;align-items:center;gap:8px;margin-top:4px}.cmcus b{min-width:70px;text-align:center}
+.cmtog{align-self:flex-start;border:0;background:none;color:var(--blue);font:500 15px var(--font);padding:4px 0;cursor:pointer}
+/* ---------- app-styled select (select.js) ---------- */
+.csel-native{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden}
+.csel{display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;max-width:100%;min-height:38px;padding:0 12px 0 14px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);font:500 15px var(--font);cursor:pointer;text-align:left}
+.csel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.csel svg{width:15px;height:15px;flex:none;color:var(--mute)}.csel:hover{filter:brightness(.96)}.csel[aria-expanded=true]{box-shadow:0 0 0 2px var(--blue)}
+.cselm{position:fixed;z-index:60;overflow:auto;background:var(--card);border-radius:14px;padding:6px;box-shadow:0 18px 44px -10px #00000059,0 0 0 1px var(--sep);display:flex;flex-direction:column;max-width:min(420px,calc(100vw - 16px))}
+.cselm button{border:0;background:none;color:var(--ink);font:400 15px var(--font);text-align:left;padding:9px 12px;border-radius:9px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cselm button:hover,.cselm button:focus-visible{background:var(--fill);outline:none}.cselm button[aria-selected=true]{color:var(--blue);font-weight:600}.cselm button[disabled]{opacity:.4;cursor:default}

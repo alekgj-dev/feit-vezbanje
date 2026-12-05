@@ -400,6 +400,16 @@ textarea.code{min-height:240px}
 .cmnum{display:flex;gap:16px;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}.cmnum b{color:var(--ink);min-width:38px}
 .cmord,.cmcut{margin:0;font-size:14px}.cmcut{color:var(--oranget)}
 .cmbud .obs button{flex:none;padding:0 12px}
+#onbb{margin:10px 0 0}body:not(.home) #onbb{display:none}@media(min-width:600px){#ttl{display:inline-block;margin-right:14px;vertical-align:middle}#onbb{margin:0;vertical-align:middle}}
+.cmcus{display:inline-flex;align-items:center;gap:8px;margin-top:4px}.cmcus b{min-width:70px;text-align:center}
+.cmtog{align-self:flex-start;border:0;background:none;color:var(--blue);font:500 15px var(--font);padding:4px 0;cursor:pointer}
+/* ---------- app-styled select (select.js) ---------- */
+.csel-native{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden}
+.csel{display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;max-width:100%;min-height:38px;padding:0 12px 0 14px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);font:500 15px var(--font);cursor:pointer;text-align:left}
+.csel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.csel svg{width:15px;height:15px;flex:none;color:var(--mute)}.csel:hover{filter:brightness(.96)}.csel[aria-expanded=true]{box-shadow:0 0 0 2px var(--blue)}
+.cselm{position:fixed;z-index:60;overflow:auto;background:var(--card);border-radius:14px;padding:6px;box-shadow:0 18px 44px -10px #00000059,0 0 0 1px var(--sep);display:flex;flex-direction:column;max-width:min(420px,calc(100vw - 16px))}
+.cselm button{border:0;background:none;color:var(--ink);font:400 15px var(--font);text-align:left;padding:9px 12px;border-radius:9px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cselm button:hover,.cselm button:focus-visible{background:var(--fill);outline:none}.cselm button[aria-selected=true]{color:var(--blue);font-weight:600}.cselm button[disabled]{opacity:.4;cursor:default}
 </style>
 </head>
 <body>
@@ -534,7 +544,8 @@ function outcome(id,ok){const s=SUBS.find(x=>x.id===id);if(!s)return;let ask=fal
 
 /* ---------- „Учи сè за денес“: time split by weight ---------- */
 const BUD=[[30,'30 мин'],[60,'1 ч'],[120,'2 ч'],[0,'Сè по план']];
-const budget=()=>{const v=+(LS.get(BUDKEY)||0);return BUD.some(b=>b[0]===v)?v:0};
+/* any number of minutes; the presets are only shortcuts, „Свое“ = anything else (steps of 30 min) */
+const budget=()=>{const v=+(LS.get(BUDKEY)||0);return v>=0&&v<=1440?v:0};
 /* each subject gets budget × w/Σw minutes: due reviews first, then new; leftover goes on by weight. 0 = everything. */
 function cmAlloc(ls,B){const RM=estMin(0,1),NM=estMin(1,0),W=ls.reduce((a,x)=>a+x.w,0)||1;
   const out=ls.map(x=>({...x,revAll:x.rev.length,nwAll:x.nw.length,r:x.rev.length,n:x.nw.length}));
@@ -549,17 +560,23 @@ function cmCardHTML(){const ls=cmLists(),ok=ls.filter(x=>x.ok),cr=ls.filter(x=>x
   const B=budget(),use=cmAlloc(ok,B),act=use.filter(x=>x.rev.length+x.nw.length),cnt=act.reduce((a,x)=>a+x.rev.length+x.nw.length,0),T=act.reduce((a,x)=>a+x.min,0)||1,W=ok.reduce((a,x)=>a+x.w,0)||1;
   const cut=use.filter(x=>x.r<x.revAll||x.n<x.nwAll);
   let h='<div class="panel cmw"><div class="cmtop"><div><h3>Учи сè за денес</h3><p class="note">'+(cnt?cnt+' картички · околу '+hm(T*6e4):'Нема картички на ред.')+(cr.length?'<br>Cram mode се учи посебно: '+cr.map(x=>esc(x.name)).join(', ')+'.':'')+'</p></div>'+
-    '<div class="cmbud"><span class="note">Колку време имаш?</span>'+obSeg('Колку време имаш',BUD.map(([v,t])=>['data-bud="'+v+'"',t,B===v]))+'</div>'+(cnt?'<button class="b pri" data-act="cmstart">Започни</button>':'')+'</div>';
-  if(cnt){h+='<div class="cmbar" aria-hidden="true">'+act.map(x=>'<i style="width:'+(x.min/T*100).toFixed(1)+'%;background:'+x.color+'"></i>').join('')+'</div><div class="cmrows">'+
+    '<div class="cmbud"><span class="note">Колку време имаш?</span>'+obSeg('Колку време имаш',[...BUD.map(([v,t])=>['data-bud="'+v+'"',t,B===v]),['data-bud="c"','Свое',!BUD.some(b=>b[0]===B)]])+(BUD.some(b=>b[0]===B)?'':'<span class="cmcus"><button class="pst" data-budd="-30" aria-label="30 минути помалку">−</button><b>'+hm(B*6e4)+'</b><button class="pst" data-budd="30" aria-label="30 минути повеќе">+</button></span>')+'</div>'+(cnt?'<button class="b pri" data-act="cmstart">Започни</button>':'')+'</div>';
+  const open=LS.get('study-cmopen')==='1';
+  if(cnt)h+='<div class="cmbar" aria-hidden="true">'+act.map(x=>'<i style="width:'+(x.min/T*100).toFixed(1)+'%;background:'+x.color+'"></i>').join('')+'</div><button class="cmtog" data-act="cmtog" aria-expanded="'+open+'">'+(open?'Скриј детали':'Што има денес по предмети')+'</button>';
+  if(!open)return h+'</div>';
+  if(cnt){h+='<div class="cmrows">'+
     use.map(x=>'<div class="cmr"><span class="cmn2">'+'<i class="sdot" style="background:'+x.color+'"></i><span><b>'+esc(x.name)+'</b><small class="'+(x.hot?'hot':'')+'">'+esc(x.why)+'</small></span></span><span class="cmnum"><b>'+Math.round(x.w/W*100)+'%</b><span>'+x.r+(x.r<x.revAll?' од '+x.revAll:'')+' повт.</span><span>'+x.n+(x.n<x.nwAll?' од '+x.nwAll:'')+(x.n===1&&x.nwAll<=1?' нова':' нови')+'</span><span>'+(x.min?hm(x.min*6e4):'–')+'</span></span></div>').join('')+'</div>'+
     '<p class="note cmord"><b>Редослед:</b> '+cmOrder(act).join(' → ')+(act.length>1?' … (поголема тежина = подолги блокови)':'')+'</p>'}
+  const over=ok.filter(x=>x.nwAll>=60);if(over.length)h+='<p class="note cmcut">Премногу нови на ден: '+over.map(x=>x.short+' '+x.nwAll).join(', ')+'. Додај денови или намали обем во План.</p>';
   if(cut.length&&B)h+='<p class="note cmcut">Одложени за утре: '+cut.map(x=>x.short+' '+(x.revAll-x.r+x.nwAll-x.n)).join(', ')+' картички.</p>';
   return h+'</div>'}
 
 /* ---------- events (app.js ignores these attributes) ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.act==='onb'){subClose();return openOnb()}
-  if(t.dataset.bud!==undefined){LS.set(BUDKEY,t.dataset.bud);return renderHome()}
+  if(t.dataset.bud!==undefined){const v=t.dataset.bud==='c'?(BUD.some(b=>b[0]===budget())?180:budget()):t.dataset.bud;LS.set(BUDKEY,String(v));return renderHome()}
+  if(t.dataset.budd){LS.set(BUDKEY,String(Math.max(30,Math.min(1440,budget()+ +t.dataset.budd))));return renderHome()}
+  if(t.dataset.act==='cmtog'){LS.set('study-cmopen',LS.get('study-cmopen')==='1'?'':'1');return renderHome()}
   if(t.dataset.oc){const[id,r]=t.dataset.oc.split(':');return outcome(id,r==='pass')}
   if(!OB)return;
   if(t.dataset.obt){const id=t.dataset.obt;OB.sel=OB.sel.includes(id)?OB.sel.filter(x=>x!==id):[...OB.sel,id];return paintOnb()}
@@ -1104,7 +1121,7 @@ const homeData=()=>mySubs().map(sub=>inSub(sub,()=>{rollDay();const td=today(),d
     testPlan().forEach(t=>{if(t.date>td&&!isDone(t)){const z=testSize(t);if(z.n)at(t.date).t=z.min}})}
   Object.values(days).forEach(x=>x.min=estMin(x.nw,x.rv)+x.t);
   return{sub,wt:wOf(sub,S),r:readiness(sub,S),d,ex,on,planned:!!S.set.planned,days,log:S.log,kind:exW(sub,S).n}}));
-function renderHome(){const el=$('#v-home'),td=today(),all=homeData().sort((a,b)=>(a.ex||'9')<(b.ex||'9')?-1:(a.ex||'9')>(b.ex||'9')?1:0),z={nw:0,rv:0,t:0,min:0},dayOf=(h,k)=>h.days[k]||z,sum=(k,f)=>all.reduce((a,h)=>a+dayOf(h,k)[f],0);
+function renderHome(){if(!$('#onbb'))$('#ttl').insertAdjacentHTML('afterend','<button class="b sm" id="onbb" data-act="onb">Предмети и приоритети</button>');const el=$('#v-home'),td=today(),all=homeData().sort((a,b)=>(a.ex||'9')<(b.ex||'9')?-1:(a.ex||'9')>(b.ex||'9')?1:0),z={nw:0,rv:0,t:0,min:0},dayOf=(h,k)=>h.days[k]||z,sum=(k,f)=>all.reduce((a,h)=>a+dayOf(h,k)[f],0);
   if(!HSEL)HSEL=td;if(!HM)HM=[+td.slice(0,4),+td.slice(5,7)-1];
   const nx=all.find(h=>h.ex),dl=d=>d===0?'денес':d===1?'утре':'за '+d+' дена';
   let h='';const stats='<div class="stats"><div class="stat"><div class="big">'+hm(sum(td,'min')*6e4)+'</div>денес вкупно</div><div class="stat"><div class="big">'+(sum(td,'nw')+sum(td,'rv'))+'</div>картички денес</div><div class="stat"><div class="big">'+(nx?dl(nx.d):'–')+'</div>'+(nx?'прв рок · '+esc(nx.sub.name):'нема датуми')+'</div></div>';
@@ -1115,7 +1132,7 @@ function renderHome(){const el=$('#v-home'),td=today(),all=homeData().sort((a,b)
     let body='';
     if(exs.length)body+=exs.map(x=>'<em>'+(x.kind==='колоквиум'?'Колок.':esc(cap(x.kind)))+'</em>').join('');
     if(ms>=6e4&&k<td)body+='<span class="did">✓ '+Math.round(ms/6e4)+'<span class="w"> мин</span></span>';
-    if(w.length)body+='<span class="hl"><span>'+min+'<span class="w"> мин</span></span>'+(exs.length?'':'<span class="hdots">'+w.map(x=>sdot(x.sub)).join('')+'</span>')+'</span>';
+    if(w.length)body+='<span class="hl"><span>'+(min>=60?Math.round(min/60)+'<span class="w"> ч</span>':min+'<span class="w"> мин</span>')+'</span>'+(exs.length?'':'<span class="hdots">'+w.map(x=>sdot(x.sub)).join('')+'</span>')+'</span>';
     c+='<button type="button" class="hday'+(k<td?' past':'')+(k===td?' tdy':'')+(w.length?' has':'')+(exs.length?' exam':'')+(tst?' tst':'')+(k===HSEL?' sel':'')+'" data-hday="'+k+'" aria-pressed="'+(k===HSEL)+'" aria-label="'+esc(dLabel(k)+(exs.length?', '+exs.map(x=>x.kind+' '+x.sub.name).join(', '):'')+(min?', '+min+' минути':''))+'"'+(exs.length?' style="background:'+exs[0].sub.color+'"':'')+'><b>'+d+'</b>'+body+'</button>'}
   h+='<div class="panel"><div class="sideh"><h2 style="margin:0">'+cap(MON[m])+' '+y+'</h2><span class="hnav"><button type="button" data-hm="-1" aria-label="Претходен месец">‹</button><button type="button" data-hm="1" aria-label="Следен месец">›</button></span></div><div class="mg hmg">'+WD.map(w=>'<i>'+w+'</i>').join('')+c+'</div>';
   const rows=all.filter(x=>x.days[HSEL]||x.ex===HSEL||((x.log[HSEL]||{}).ms||0)>=6e4);
@@ -1126,7 +1143,7 @@ function renderHome(){const el=$('#v-home'),td=today(),all=homeData().sort((a,b)
 const GRID='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>';
 function subClose(){const m=$('#subm');if(m)m.remove();$('#subb').setAttribute('aria-expanded','false')}
 function subMenu(){if($('#subm'))return subClose();const m=document.createElement('div');m.id='subm';m.className='subm';m.setAttribute('role','group');m.setAttribute('aria-label','Предмети');
-  m.innerHTML='<button class="rsub" data-act="home"'+(view==='home'?' aria-current="true"':'')+'><span class="hic">'+GRID+'</span><span><b>Сите предмети</b><small>заеднички календар</small></span></button>'+mySubs().map(s=>{const st=stateOf(s.id),r=readiness(s,st);return'<button class="rsub" data-sub="'+s.id+'"'+(view!=='home'&&s.id===SUB.id?' aria-current="true"':'')+'>'+ringOne(r.score,46)+'<span><b>'+sdot(s)+esc(s.name)+'</b><small>'+esc(exLine(s,st))+'</small></span></button>'}).join('')+'<button class="rsub" data-act="onb"><span class="hic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span><b>Предмети и приоритети</b><small>колоквиуми или сесија, важност</small></span></button>';
+  m.innerHTML='<button class="rsub" data-act="home"'+(view==='home'?' aria-current="true"':'')+'><span class="hic">'+GRID+'</span><span><b>Сите предмети</b><small>заеднички календар</small></span></button>'+mySubs().map(s=>{const st=stateOf(s.id),r=readiness(s,st);return'<button class="rsub" data-sub="'+s.id+'"'+(view!=='home'&&s.id===SUB.id?' aria-current="true"':'')+'>'+ringOne(r.score,46)+'<span><b>'+sdot(s)+esc(s.name)+'</b><small>'+esc(exLine(s,st))+'</small></span></button>'}).join('');
   $('.bar').appendChild(m);$('#subb').setAttribute('aria-expanded','true')}
 document.addEventListener('pointerdown',e=>{if($('#subm')&&!e.target.closest('#subm,#subb'))subClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#subm')){subClose();$('#subb').focus()}});
@@ -1383,6 +1400,46 @@ window.POMO={statHTML(){const all=Object.values(P.days).reduce((a,d)=>a+d.min,0)
   return'<div class="stat"><div class="big">'+Math.round(today().min)+' мин</div>фокус денес · вкупно '+(all>=60?Math.floor(all/60)+' ч '+Math.round(all%60)+' мин':Math.round(all)+' мин')+'</div>'}};
 if(P.run&&left()<=0)finish();
 if(P.run)loop();paint();
+})();
+</script>
+<script>
+/* Every native <select> gets an app-styled button + list. The real <select> stays (hidden) and keeps its value,
+   so app code that reads .value or listens for 'change' works unchanged. New selects are picked up automatically. */
+(()=>{
+const CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+let menu=null;
+const label=s=>{const o=s.options[s.selectedIndex];return o?o.textContent:''};
+function enhance(s){if(s.dataset.csel)return;s.dataset.csel='1';s.classList.add('csel-native');s.tabIndex=-1;s.setAttribute('aria-hidden','true');
+  const b=document.createElement('button');b.type='button';b.className='csel';b.setAttribute('aria-haspopup','listbox');b.setAttribute('aria-expanded','false');
+  const l=s.getAttribute('aria-label');if(l)b.setAttribute('aria-label',l);
+  b.innerHTML='<span></span>'+CHEV;b.firstChild.textContent=label(s);b.disabled=s.disabled;s.after(b);s._csel=b;
+  s.addEventListener('change',()=>{b.firstChild.textContent=label(s)})}
+function close(focus){if(!menu)return;const{b}=menu;menu.el.remove();b.setAttribute('aria-expanded','false');menu=null;if(focus)b.focus()}
+function open(b){const s=b.previousElementSibling;if(!s||s.tagName!=='SELECT')return;close();
+  const el=document.createElement('div');el.className='cselm';el.setAttribute('role','listbox');
+  [...s.options].forEach((o,i)=>{const x=document.createElement('button');x.type='button';x.setAttribute('role','option');x.dataset.i=i;x.textContent=o.textContent;x.disabled=o.disabled;
+    x.setAttribute('aria-selected',String(i===s.selectedIndex));el.appendChild(x)});
+  (b.closest('dialog')||document.body).appendChild(el);
+  const r=b.getBoundingClientRect(),h=Math.min(320,el.scrollHeight),below=innerHeight-r.bottom-12>=h||r.top<h;
+  el.style.left=Math.max(8,Math.min(r.left,innerWidth-Math.max(r.width,220)-8))+'px';el.style.minWidth=r.width+'px';
+  el.style.top=(below?r.bottom+6:r.top-h-6)+'px';el.style.maxHeight=h+'px';
+  b.setAttribute('aria-expanded','true');menu={el,b,s};
+  const cur=el.querySelector('[aria-selected=true]')||el.firstChild;if(cur){cur.focus();cur.scrollIntoView({block:'nearest'})}}
+function pick(i){const{s,b}=menu;close(true);if(s.selectedIndex===i)return;s.selectedIndex=i;b.firstChild.textContent=label(s);
+  s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))}
+document.addEventListener('click',e=>{const b=e.target.closest('.csel');if(b){e.stopPropagation();return menu&&menu.b===b?close(true):open(b)}
+  const o=e.target.closest('.cselm button');if(o&&menu){e.stopPropagation();return pick(+o.dataset.i)}
+  if(menu&&!e.target.closest('.cselm'))close()},true);
+document.addEventListener('keydown',e=>{if(!menu)return;const xs=[...menu.el.querySelectorAll('button:not([disabled])')],k=xs.indexOf(document.activeElement);
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();return close(true)}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=xs[Math.max(0,Math.min(xs.length-1,k+(e.key==='ArrowDown'?1:-1)))];if(n)n.focus()}
+  if(e.key==='Home'||e.key==='End'){e.preventDefault();(e.key==='Home'?xs[0]:xs[xs.length-1]).focus()}
+  if(e.key==='Tab')close()},true);
+addEventListener('resize',()=>close());document.addEventListener('scroll',e=>{if(menu&&!menu.el.contains(e.target))close()},true);
+const scan=root=>root.querySelectorAll&&root.querySelectorAll('select').forEach(enhance);
+new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.tagName==='SELECT')enhance(n);else scan(n)}));
+  document.querySelectorAll('select[data-csel]').forEach(s=>{if(s._csel&&s._csel.firstChild.textContent!==label(s))s._csel.firstChild.textContent=label(s)})}).observe(document.body,{childList:true,subtree:true});
+scan(document);
 })();
 </script>
 </body>
