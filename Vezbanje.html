@@ -504,7 +504,6 @@ html:has(dialog[open]){overflow:hidden}
 .kday i{position:absolute;left:50%;bottom:3px;transform:translateX(-50%)}
 
 .pwhere{display:flex;align-items:center;gap:14px;background:var(--card2);border-radius:16px;padding:12px 16px;margin-bottom:24px}.pwhere>div{flex:1;display:flex;flex-direction:column;gap:2px}.pwhere .note{font-size:12px;margin:0}.pwhere b{font-size:16px}
-.kquick{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}.kquick .b[aria-pressed=true]{background:var(--blue);color:#fff}
 .kdone{text-align:center;font-size:15px;margin:6px 0 2px}
 </style>
 </head>
@@ -628,7 +627,7 @@ function obCal(s,g){const d=stDate(g),td=today(),c=OB.cal[s.id]||(OB.cal[s.id]=d
     cells+='<button type="button" class="kday'+(on?' on':'')+(key===td?' tdy':'')+(past?' past':'')+'" data-obday="'+s.id+':'+key+'" aria-pressed="'+on+'" aria-label="'+esc(dLabel(key))+(others[key]?', рок по друг предмет':'')+'"'+(past?' disabled':'')+'>'+k+'<i'+(others[key]&&!on?' style="background:'+others[key]+'"':'')+'></i></button>'}
   return'<div class="kcal"><div class="kcalh"><b>'+MON_(m)+' '+y+'</b><button type="button" data-obcm="'+s.id+':-1" aria-label="Претходен месец">‹</button><button type="button" data-obcm="'+s.id+':1" aria-label="Следен месец">›</button></div>'+
     '<div class="kwd">'+['П','В','С','Ч','П','С','Н'].map(x=>'<i>'+x+'</i>').join('')+'</div><div class="kgrid">'+cells+'</div>'+
-    '<p class="note">'+(d?dLabel(d)+' · '+(daysTo(d)===0?'денес':daysTo(d)===1?'утре':'за '+daysTo(d)+' дена')+' · <button type="button" class="klink" data-obday="'+s.id+':">Без датум</button>':'Допри го денот.')+(Object.keys(others).length?' Точките се рокови по другите предмети.':'')+'</p><div class="kquick">'+[[0,'Денес'],[1,'Утре'],[3,'За 3 дена'],[7,'За недела']].map(([n,t])=>{const x=new Date();x.setDate(x.getDate()+n);const k=x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());return'<button type="button" class="b sm" data-obday="'+s.id+':'+k+'" aria-pressed="'+(k===d)+'">'+t+'</button>'}).join('')+'</div></div>'}
+    '<p class="note">'+(d?dLabel(d)+' · '+(daysTo(d)===0?'денес':daysTo(d)===1?'утре':'за '+daysTo(d)+' дена')+' · <button type="button" class="klink" data-obday="'+s.id+':">Без датум</button>':'Допри го денот.')+(Object.keys(others).length?' Точките се рокови по другите предмети.':'')+'</p></div>'}
 const MON_=m=>MONS[m];
 function obCard(s,sh){const g=OB.g[s.id],nd=nodeOf(g),w=wOf(s,stOf(g)),sc=scopeSecs(s,stOf(g));
   const vis=NODES.map((l,i)=>i).filter(i=>markOf(g,i)!=='skip');
