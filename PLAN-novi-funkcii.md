@@ -152,7 +152,7 @@ Phase 1 is done: don't redo it. What was built:
 - Extra rule beyond the spec: a heavier subject finishes its new cards sooner. `newQuota()` and `forecast()` divide the remaining new cards by `(days-1)/front()`, `front()` = weight clamped to 1–3. Without it, priority only changed the order and a last-chance subject could get fewer new cards per day than a normal one.
 - Time per card uses the app's existing `estMin` (4 min new, 1.5 min review), not the 2 / 0.75 in the mockup.
 - subject.json got `"short"` (ДВ, ВиС, ДС, МПС) for the order line.
-- localStorage: `study-subjects` (chosen ids), `study-budget` (minutes, 0 = everything); the stage is `S.set.stage` per subject. Phase 6 must sync these.
+- localStorage: `study-subjects` (chosen ids), `study-budget` (minutes, 0 = everything); the stage is `S.set.stage` per subject. Phase 6 must sync these (plus `study-order`, `study-hidden`).
 - Still open: `"kol"` (sections per kolokvium) for the 4 existing subjects. Until then a kolokvium covers all sections.
 
 Fixes after Phase 1 (branch `faza-1-popravki`):
@@ -165,4 +165,5 @@ Fixes after Phase 1 (branch `faza-1-popravki`):
 - Time row: −/+ stepper (square buttons), the time, „Сè по план“ and „Започни“ are all 44px tall. Tapping the time opens a field with the current time selected and a hint bubble above it („Напиши време: 2:30 · 90 мин · 1.5 ч“).
 - Confetti: one burst from the point that was tapped (the last `pointerdown`, else the middle of the screen), 280 pieces with gravity, ~3 s; only the chime with reduced motion.
 - „Твој план“ no longer asks the exam type and date: it shows one line from „Каде си“ (stage · date · days left) with „Смени“ (opens „Каде си“ for that subject, `data-act="kade"`), and keeps only how much material to cover, the list and the daily pace. „Постави датум“ on a home card without a date and the „Нема датум“ banner open „Каде си“ too. The Денес / Утре / За 3 дена / За недела buttons were dropped: the calendar is enough. So: where you are and when = „Каде си“, how much = „Твој план“.
+- „Каде си“ dialog: „Назад“ / „Готово“ stick to the bottom (always in view); on desktop the subject list scrolls on its own. Subjects can be reordered by dragging (mouse: the whole row; touch: the ⋮⋮ grip), saved in `study-order` and used app-wide by `mySubs()`. Passed subjects go to the bottom automatically and get „Скриј“; hidden ones (`study-hidden`) collapse into „Положени (N)“, which shows them again.
 - „Каде си“ list: the 5-segment line drops steps that were never needed, so after passing it ends with the green segment. Calendar days are 36×36px circles with the number centered and the other-subject dot under it.

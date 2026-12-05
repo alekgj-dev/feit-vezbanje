@@ -2,7 +2,8 @@
    Loaded BEFORE app.js: everything here is called later, so it may use app.js globals (S, SUB, SUBS, inSub, …). ---------- */
 const MYKEY='study-subjects',BUDKEY='study-budget';
 /* the subjects the student picked; nothing picked yet = all of them */
-function mySubs(){let v=null;try{v=JSON.parse(localStorage.getItem(MYKEY)||'null')}catch(e){}return Array.isArray(v)&&v.length?SUBS.filter(s=>v.includes(s.id)):SUBS}
+function mySubs(){let v=null;try{v=JSON.parse(localStorage.getItem(MYKEY)||'null')}catch(e){}const l=Array.isArray(v)&&v.length?SUBS.filter(s=>v.includes(s.id)):SUBS;
+  return subOrder(l,s=>{try{return((stateOf(s.id).set||{}).stage||{}).mode==='done'}catch(e){return false}})}
 const KOLS=['1-ви колоквиум','2-ри колоквиум'],IMPW=[.6,1,1.5],CHW=[1,1.5,3];
 /* stage = {mode:'kol', kols:[{date,res},{date,res}], imp} | {mode:'ses', chance:1..3, date, imp} | {mode:'done', imp}; res: null | 'pass' | 'fail' */
 const kolIx=g=>g.kols[0]&&g.kols[0].res==='pass'?1:0;
@@ -85,13 +86,40 @@ const kres=(g,ok)=>{if(g.mode==='kol'){const k=kolIx(g);g.kols[k].res=ok?'pass':
 /* the plan screen shows where you are (from „Каде си“) instead of asking the exam type and date again */
 function whereHTML(){const g=normStage(S.set.stage),d=S.set.exam,nd=g.mode==='done'?5:g.mode==='ses'?1+(g.chance||1):kolIx(g),k=d?daysTo(d):null;
   return'<div class="pwhere"><div><span class="note">Каде си</span><b>'+NODES[nd]+(d?' · '+esc(dLabel(d))+' · '+(k<0?'поминат':k===0?'денес':k===1?'утре':'за '+k+' дена'):' · без датум')+'</b></div><button class="b sm" data-act="kade">Смени</button></div>'}
-function obList(sh){return'<nav class="ksl" aria-label="Предмети">'+SUBS.filter(s=>OB.sel.includes(s.id)).map(s=>{const g=OB.g[s.id],nd=nodeOf(g),hot=nd===4;
-  return'<button type="button" class="ksr'+(OB.open===s.id?' on':'')+'" data-obo="'+s.id+'" aria-current="'+(OB.open===s.id)+'"><span class="ksr1">'+sdot(s)+'<b>'+esc(s.name)+'</b><em class="'+(hot?'hot':'')+'">'+(nd===5?'✓':(sh[s.id]||0)+'%')+'</em></span><span class="ksr2">'+[0,1,2,3,4].filter(i=>markOf(g,i)!=='skip').map(i=>'<i class="'+(i<nd?'p '+markOf(g,i):i===nd?(hot?'h':'n'):'')+'"></i>').join('')+'<small class="'+(hot?'hot':'')+'">'+NODES[nd]+'</small></span></button>'}).join('')+'</nav>'}
+/* subject order (drag in „Каде си“), passed ones last; passed ones can be hidden under „Положени“ */
+const ORDKEY='study-order',HIDKEY='study-hidden';
+const lsArr=k=>{try{const v=JSON.parse(LS.get(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}};
+function subOrder(list,isDone){const o=lsArr(ORDKEY),ix=s=>{const i=o.indexOf(s.id);return i<0?1e3+SUBS.indexOf(s):i};
+  return list.slice().sort((a,b)=>(isDone(a)-isDone(b))||ix(a)-ix(b))}
+const obDoneOf=s=>OB.g[s.id].mode==='done';
+const obHidden=s=>obDoneOf(s)&&lsArr(HIDKEY).includes(s.id);
+function obOrdered(){return subOrder(SUBS.filter(s=>OB.sel.includes(s.id)),obDoneOf)}
+function obRow(s,sh){const g=OB.g[s.id],nd=nodeOf(g),hot=nd===4,hid=obHidden(s);
+  return'<div class="ksw" data-kid="'+s.id+'"><span class="kgrip" aria-hidden="true" title="Повлечи за да го смениш редоследот">⋮⋮</span><button type="button" class="ksr'+(OB.open===s.id?' on':'')+'" data-obo="'+s.id+'" aria-current="'+(OB.open===s.id)+'"><span class="ksr1">'+sdot(s)+'<b>'+esc(s.name)+'</b><em class="'+(hot?'hot':'')+'">'+(nd===5?'✓':(sh[s.id]||0)+'%')+'</em></span><span class="ksr2">'+[0,1,2,3,4].filter(i=>markOf(g,i)!=='skip').map(i=>'<i class="'+(i<nd?'p '+markOf(g,i):i===nd?(hot?'h':'n'):'')+'"></i>').join('')+'<small class="'+(hot?'hot':'')+'">'+NODES[nd]+'</small></span></button>'+
+    (nd===5?'<button type="button" class="kshide" data-obhide="'+s.id+'">'+(hid?'Покажи':'Скриј')+'</button>':'')+'</div>'}
+function obList(sh){const all=obOrdered(),vis=all.filter(s=>!obHidden(s)),hid=all.filter(obHidden);
+  return'<nav class="ksl" aria-label="Предмети">'+vis.map(s=>obRow(s,sh)).join('')+
+    (hid.length?'<button type="button" class="kshid" data-obshow="1" aria-expanded="'+!!OB.showHid+'">Положени ('+hid.length+')</button>'+(OB.showHid?hid.map(s=>obRow(s,sh)).join(''):''):'')+'</nav>'}
+/* drag to reorder: mouse drags the row (after 6px), touch drags from the ⋮⋮ grip */
+let DRG=null,DRGclick=false;
+document.addEventListener('pointerdown',e=>{if(!OB||e.button>0)return;const w=e.target.closest('.ksl .ksw');if(!w||e.target.closest('.kshide'))return;
+  const grip=!!e.target.closest('.kgrip');if(e.pointerType!=='mouse'&&!grip)return;
+  DRG={w,list:w.parentNode,row:getComputedStyle(w.parentNode).flexDirection==='row',x:e.clientX,y:e.clientY,on:false,id:e.pointerId};if(grip){e.preventDefault();drgStart()}});
+function drgStart(){DRG.on=true;DRG.w.classList.add('drag');DRG.list.classList.add('dragging');try{DRG.w.setPointerCapture(DRG.id)}catch(e){}}
+document.addEventListener('pointermove',e=>{if(!DRG||e.pointerId!==DRG.id)return;const d=DRG.row?e.clientX-DRG.x:e.clientY-DRG.y;
+  if(!DRG.on){if(Math.abs(d)<6)return;drgStart()}e.preventDefault();
+  const p=DRG.row?e.clientX:e.clientY,sib=[...DRG.list.querySelectorAll(':scope>.ksw')].filter(x=>x!==DRG.w&&!obHidden(SUBS.find(s=>s.id===x.dataset.kid)));
+  const before=sib.find(x=>{const r=x.getBoundingClientRect();return p<(DRG.row?r.left+r.width/2:r.top+r.height/2)});
+  if(before){if(before.previousElementSibling!==DRG.w)DRG.list.insertBefore(DRG.w,before)}else{const last=sib[sib.length-1];if(last&&last.nextElementSibling!==DRG.w)last.after(DRG.w)}},{passive:false});
+function drgEnd(){if(!DRG)return;const d=DRG;DRG=null;if(!d.on)return;d.w.classList.remove('drag');d.list.classList.remove('dragging');DRGclick=true;setTimeout(()=>DRGclick=false,0);
+  const ids=[...d.list.querySelectorAll(':scope>.ksw')].map(x=>x.dataset.kid),old=lsArr(ORDKEY).filter(x=>!ids.includes(x));LS.set(ORDKEY,JSON.stringify([...ids,...old]));paintOnb()}
+document.addEventListener('pointerup',drgEnd);document.addEventListener('pointercancel',drgEnd);
+document.addEventListener('click',e=>{if(DRGclick&&e.target.closest('.ksl')){e.stopPropagation();e.preventDefault()}},true);
 function paintOnb(){const c=$('#dlgc');let h;
   if(OB.step===1){h='<div class="ob"><p class="obk">'+(LS.get(MYKEY)===null?'ДОБРЕДОЈДЕ ВО ВЕЖБАЊЕ · ЧЕКОР 1 ОД 2':'ЧЕКОР 1 ОД 2')+'</p><h2>Кои предмети ги имаш?</h2><p class="note">Ќе ги гледаш само овие. Можеш да ги смениш подоцна во Поставки.</p><div class="obl">'+
     SUBS.map(s=>{const on=OB.sel.includes(s.id),n=lOf(s.id).length;return'<button type="button" class="obr" data-obt="'+s.id+'" aria-pressed="'+on+'">'+sdot(s)+'<span><b>'+esc(s.name)+'</b><small>'+n+' '+(s.math?'задачи':'прашања')+'</small></span><i class="obx">'+CHK+'</i></button>'}).join('')+
     '</div><div class="btns"><button class="b pri" data-ob="next"'+(OB.sel.length?'':' disabled')+'>Понатаму со '+OB.sel.length+' '+(OB.sel.length===1?'предмет':'предмети')+'</button></div></div>'}
-  else{const subs=SUBS.filter(s=>OB.sel.includes(s.id));h='<div class="ob">'+(OB.only?'':'<p class="obk">ЧЕКОР 2 ОД 2</p>')+'<h2>'+(OB.only?'Каде си со предметот?':'Каде си со предметите?')+'</h2><p class="note">Допри каде си на патот. Од ова зависи колку време добива секој предмет.</p>'+(()=>{const sh=obShares(),cur=subs.find(x=>x.id===OB.open)||subs[0];OB.open=cur.id;return'<div class="ks'+(OB.only?' one':'')+'">'+(OB.only?'':obList(sh))+obCard(cur,sh)+'</div>'})()+
+  else{const subs=SUBS.filter(s=>OB.sel.includes(s.id));h='<div class="ob">'+(OB.only?'':'<p class="obk">ЧЕКОР 2 ОД 2</p>')+'<h2>'+(OB.only?'Каде си со предметот?':'Каде си со предметите?')+'</h2><p class="note">Допри каде си на патот. Од ова зависи колку време добива секој предмет.</p>'+(()=>{const sh=obShares(),cur=subs.find(x=>x.id===OB.open&&(OB.only||!obHidden(x)||OB.showHid))||obOrdered().find(x=>!obHidden(x))||subs[0];OB.open=cur.id;return'<div class="ks'+(OB.only?' one':'')+'">'+(OB.only?'':obList(sh))+obCard(cur,sh)+'</div>'})()+
     '<div class="btns">'+(OB.only?'':'<button class="b" data-ob="back">Назад</button>')+'<button class="b pri" data-ob="done">Готово</button></div></div>'}
   c.innerHTML=h;$('#dlg').classList.toggle('wide',OB.step===2)}
 function obDone(){if(!OB.only)LS.set(MYKEY,JSON.stringify(OB.sel));
@@ -162,6 +190,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.dataset.ob==='back'){OB.step=1;return paintOnb()}
   if(t.dataset.ob==='done')return obDone();
   if(t.dataset.obo){OB.open=t.dataset.obo;OB.conf=null;return paintOnb()}
+  if(t.dataset.obhide){const h=lsArr(HIDKEY),id=t.dataset.obhide;LS.set(HIDKEY,JSON.stringify(h.includes(id)?h.filter(x=>x!==id):[...h,id]));return paintOnb()}
+  if(t.dataset.obshow){OB.showHid=!OB.showHid;return paintOnb()}
   if(t.dataset.obn){const[id,i]=t.dataset.obn.split(':'),g=OB.g[id];if(+i===5){if(!canPass(g)||g.mode==='done')return;OB.conf=id;return paintOnb()}OB.conf=null;setNode(g,+i);return paintOnb()}
   if(t.dataset.obok){const g=OB.g[t.dataset.obok];OB.conf=null;if(g.mode==='kol')g.kols[1].res='pass';g.mode='done';paintOnb();return celebrate()}
   if(t.dataset.obno){OB.conf=null;return paintOnb()}
