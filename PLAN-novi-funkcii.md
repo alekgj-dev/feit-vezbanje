@@ -134,7 +134,9 @@ One Worker in `worker/`, deployed by the owner on their own free Cloudflare acco
 Правила што важат за сè ново (научено од поправките):
 - Без природни контроли на прелистувачот: без `<input type="date">` (се користи календарот на апликацијата), без изглед на `<select>` (`src/select.js` го заменува), без бело/црно „избрано“ (избраното е полно сино `var(--blue)` или подигнато сиво како табовите).
 - Копчињата во ист ред се со иста висина (44px). Секое копче има мала анимација на притисок (`:active` scale .96).
-- Лизгачите во заоблени панели се тенки и не стигаат до аглите (`::-webkit-scrollbar-track{margin:22px 0}`).
+- Лизгачите во заоблени панели не стигаат до аглите: горна и долна рамка во бојата на панелот (`border-top/bottom:18px solid var(--card)`) ја стеснува површината што се лизга. `::-webkit-scrollbar-track{margin}` сам не беше доволен. Додека е отворен дијалог, страницата зад него не се лизга (`html:has(dialog[open]){overflow:hidden}`), за да има само еден лизгач.
+- Кругови се со фиксна ширина и висина (на пр. ден во календарот 36×36px), не со ширина на колоната, инаку стануваат елипси.
+- −/+ копчињата се квадратни (заоблени агли), не кружни.
 - Совети за полиња се балонче над полето, не placeholder што се сече.
 - Без црвено во јазлите на патот; положен чекор е полн зелен со ✓.
 
@@ -159,4 +161,7 @@ Fixes after Phase 1 (branch `faza-1-popravki`):
 - `src/select.js` (after app.js in the build) replaces every native `<select>` with an app-styled list; the hidden `<select>` keeps the value and fires `change`, so app code is unchanged. Don't add native-looking controls: no `<select>` styling of its own, no `<input type="date">`.
 - Done: „Каде си“ redesign per mockup `docs/mockup/1-kade-si-nov.dc.html`: subject list with progress line and share %, „патот на предметот“ (6 tappable nodes), the app's own month calendar with dots for other subjects' dates, importance with signal bars, „Денес добива X%“. Full screen on phones.
 - „Каде си“ after feedback: path nodes are 1-ви колоквиум, 2-ри колоквиум, 1-ви испит, 2-ри испит, 3-ти испит (= последна шанса), Положен. Nothing is marked at the start; a passed step is solid green with ✓, a failed or missed one is hollow with a grey ✕; steps that were never needed are hidden after passing and the rest spread out. Tapping a later node fills in the earlier ones. „Положен“ is locked until the 1-ви колоквиум is passed or you are at an exam; tapping it asks „Го положи …?“ and „Да, положив!“ plays a chime and confetti (`celebrate()` in stage.js, also used by the „Дали положи?“ prompt on home).
-- Pomodoro: the selected length is solid blue. Slim scrollbars in the Pomodoro panel and dialogs.
+- Pomodoro: the selected length is solid blue. Scrollbars in the Pomodoro panel and dialogs stay inside the rounded corners (top/bottom border in the panel color); the page behind an open dialog doesn't scroll.
+- Time row: −/+ stepper (square buttons), the time, „Сè по план“ and „Започни“ are all 44px tall. Tapping the time opens a field with the current time selected and a hint bubble above it („Напиши време: 2:30 · 90 мин · 1.5 ч“).
+- Confetti: one burst from the point that was tapped (the last `pointerdown`, else the middle of the screen), 280 pieces with gravity, ~3 s; only the chime with reduced motion.
+- „Каде си“ list: the 5-segment line drops steps that were never needed, so after passing it ends with the green segment. Calendar days are 36×36px circles with the number centered and the other-subject dot under it.
