@@ -388,7 +388,7 @@ textarea.code{min-height:240px}
 .cmbud .obs button{flex:none;padding:0 12px}
 #onbb{margin:10px 0 0}body:not(.home) #onbb{display:none}@media(min-width:600px){#ttl{display:inline-block;margin-right:14px;vertical-align:middle}#onbb{margin:0;float:right;margin-top:10px}}
 .cmcus{display:inline-flex;align-items:center;gap:8px;margin-top:4px}.cmcus b{min-width:70px;text-align:center}
-.cmtog{align-self:flex-start;border:0;background:none;color:var(--blue);font:500 15px var(--font);padding:4px 0;cursor:pointer}
+.cmtog{align-self:flex-end;margin-left:auto;border:0;background:none;color:var(--blue);font:500 15px var(--font);padding:4px 0;cursor:pointer}
 /* ---------- app-styled select (select.js) ---------- */
 .csel-native{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden}
 .csel{display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;max-width:100%;min-height:38px;padding:0 12px 0 14px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);font:500 15px var(--font);cursor:pointer;text-align:left}
@@ -410,8 +410,8 @@ textarea.code{min-height:240px}
 .ks.one .ksd{background:none;padding:0}
 .ksh{display:flex;align-items:center;gap:12px}.ksh h3{margin:0;font-size:22px;flex:1}
 .kcap{margin:6px 0 0;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.03em}
-.kpath{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-top:4px}
-.kpath:before{content:'';position:absolute;left:8%;right:8%;top:21px;height:2px;background:#7676804d}
+.kpath{position:relative;display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));padding-top:4px}
+.kpath:before{content:'';position:absolute;left:calc(50% / var(--n,6));right:calc(50% / var(--n,6));top:21px;height:2px;background:#7676804d}
 .knode{position:relative;border:0;background:none;color:inherit;font:inherit;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;padding:0;min-height:44px}
 .knode span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 2px #7676807a;font-size:14px;font-weight:700}
 .knode i{font-style:normal}.knode .ks1{display:none}.knode small{font-size:12.5px;color:var(--mute);text-align:center;line-height:1.25}
@@ -460,3 +460,7 @@ textarea.code{min-height:240px}
 .kconf>div{display:flex;gap:8px;margin-top:4px}.kconf .note{margin:0}
 .confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999}
 .ks.one .ksd{--kbg:var(--card)}
+
+.cmtime{border:0;background:none;color:var(--ink);font:600 15px var(--font);min-width:92px;min-height:34px;border-radius:9px;cursor:text;padding:0 6px}.cmtime:hover{background:var(--card)}
+.cmstep.off .cmtime{color:var(--mute)}
+.cmin{width:92px;min-height:34px;box-sizing:border-box;border:0;border-radius:9px;background:var(--card);color:var(--ink);font:600 15px var(--font);text-align:center;outline:2px solid var(--blue)}

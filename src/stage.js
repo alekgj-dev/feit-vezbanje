@@ -70,7 +70,8 @@ function obCal(s,g){const d=stDate(g),td=today(),c=OB.cal[s.id]||(OB.cal[s.id]=d
     '<p class="note">'+(d?dLabel(d)+' · '+(daysTo(d)===0?'денес':daysTo(d)===1?'утре':'за '+daysTo(d)+' дена')+' · <button type="button" class="klink" data-obday="'+s.id+':">Без датум</button>':'Допри го денот.')+(Object.keys(others).length?' Точките се рокови по другите предмети.':'')+'</p></div>'}
 const MON_=m=>MONS[m];
 function obCard(s,sh){const g=OB.g[s.id],nd=nodeOf(g),w=wOf(s,stOf(g)),sc=scopeSecs(s,stOf(g));
-  const path='<div class="kpath" role="group" aria-label="Каде си со предметот">'+NODES.map((l,i)=>{const mk=markOf(g,i),cls=i<nd?'past '+mk:i===nd?(i===4?'now hot':'now'):(i===5&&!canPass(g)?'lock':'');
+  const vis=NODES.map((l,i)=>i).filter(i=>markOf(g,i)!=='skip');
+  const path='<div class="kpath" role="group" aria-label="Каде си со предметот" style="--n:'+vis.length+'">'+vis.map(i=>{const l=NODES[i],mk=markOf(g,i),cls=i<nd?'past '+mk:i===nd?(i===4?'now hot':'now'):(i===5&&!canPass(g)?'lock':'');
     return'<button type="button" class="knode '+cls+'" data-obn="'+s.id+':'+i+'" aria-pressed="'+(i===nd)+'"'+(cls==='lock'?' aria-disabled="true" title="Прво дојди до испит или положи го 1. колоквиум"':'')+'><span>'+(mk==='ok'?'✓':mk==='x'?'✕':i===5?'★':'')+'</span><small><i class="kl">'+l+'</i><i class="ks1">'+NSH[i]+'</i></small></button>'}).join('')+'</div>';
   const imp=[['Може да чека','ќе го полагам кога ќе стигнам'],['Нормално','како и другите'],['Мора да го положам','му давам предност']].map(([t,x],i)=>{const on=(g.imp||2)===i+1;
     return'<button type="button" class="kimp" data-obi="'+s.id+':'+(i+1)+'" aria-pressed="'+on+'"><span class="kbars">'+[0,1,2].map(j=>'<i class="'+(j<=i?'f':'')+'"></i>').join('')+'</span><span><b>'+t+'</b><small>'+x+'</small></span></button>'}).join('');
@@ -106,6 +107,13 @@ function outcome(id,ok){const s=SUBS.find(x=>x.id===id);if(!s)return;let ask=fal
   if(ask)openOnb({only:id});else{renderHome();if(stateOf(id).set.stage.mode==='done')celebrate()}}
 
 /* ---------- „Учи сè за денес“: time split by weight ---------- */
+/* "2:30", "2ч 30", "1.5 ч", "90 мин", "2" (≤12 = hours, otherwise minutes) → minutes, 15–1440, rounded to 5 */
+function parseTime(x){x=String(x).trim().toLowerCase().replace(',','.');if(!x)return 0;let m,v=0;
+  if(m=x.match(/^(\d{1,2}):(\d{1,2})$/))v=+m[1]*60+ +m[2];
+  else if(m=x.match(/^(\d+(?:\.\d+)?)\s*(?:ч|h)\D*(\d+)?/))v=+m[1]*60+(+m[2]||0);
+  else if(m=x.match(/^(\d+)\s*(?:м|m)/))v=+m[1];
+  else if(/^\d+(?:\.\d+)?$/.test(x))v=+x<=12?+x*60:+x;
+  if(!v)return 0;return Math.max(15,Math.min(1440,Math.round(v/5)*5))}
 const lastH=()=>{const v=+(LS.get('study-budh')||0);return v>=15&&v<=1440?v:120};
 /* any number of minutes; the presets are only shortcuts, „Свое“ = anything else (steps of 30 min) */
 const budget=()=>{const v=+(LS.get(BUDKEY)||0);return v>=0&&v<=1440?v:0};
@@ -123,7 +131,7 @@ function cmCardHTML(){const ls=cmLists(),ok=ls.filter(x=>x.ok),cr=ls.filter(x=>x
   const B=budget(),use=cmAlloc(ok,B),act=use.filter(x=>x.rev.length+x.nw.length),cnt=act.reduce((a,x)=>a+x.rev.length+x.nw.length,0),T=act.reduce((a,x)=>a+x.min,0)||1,W=ok.reduce((a,x)=>a+x.w,0)||1;
   const cut=use.filter(x=>x.r<x.revAll||x.n<x.nwAll);
   let h='<div class="panel cmw"><div class="cmtop"><div><h3>Учи сè за денес</h3><p class="note">'+(cnt?cnt+' картички · околу '+hm(T*6e4):'Нема картички на ред.')+(cr.length?'<br>Cram mode се учи посебно: '+cr.map(x=>esc(x.name)).join(', ')+'.':'')+'</p></div>'+
-    '<div class="cmbud"><span class="note">Колку време имаш?</span><span class="cmcus"><span class="cmstep'+(B?'':' off')+'"><button class="pst" data-budd="-15" aria-label="15 минути помалку">−</button><b>'+hm((B||lastH())*6e4)+'</b><button class="pst" data-budd="15" aria-label="15 минути повеќе">+</button></span><button class="b sm cmall'+(B?'':' on')+'" data-act="cmall" aria-pressed="'+!B+'">Сè по план</button></span></div>'+(cnt?'<button class="b pri" data-act="cmstart">Започни</button>':'')+'</div>';
+    '<div class="cmbud"><span class="note">Колку време имаш?</span><span class="cmcus"><span class="cmstep'+(B?'':' off')+'"><button class="pst" data-budd="-15" aria-label="15 минути помалку">−</button><button type="button" class="cmtime" data-act="cmedit" aria-label="Внеси време">'+hm((B||lastH())*6e4)+'</button><button class="pst" data-budd="15" aria-label="15 минути повеќе">+</button></span><button class="b sm cmall'+(B?'':' on')+'" data-act="cmall" aria-pressed="'+!B+'">Сè по план</button></span></div>'+(cnt?'<button class="b pri" data-act="cmstart">Започни</button>':'')+'</div>';
   const open=LS.get('study-cmopen')==='1';
   if(cnt)h+='<div class="cmbar" aria-hidden="true">'+act.map(x=>'<i style="width:'+(x.min/T*100).toFixed(1)+'%;background:'+x.color+'"></i>').join('')+'</div><button class="cmtog" data-act="cmtog" aria-expanded="'+open+'">'+(open?'Скриј детали':'Што има денес по предмети')+'</button>';
   if(!open)return h+'</div>';
@@ -139,6 +147,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.dataset.act==='onb'){subClose();return openOnb()}
   if(t.dataset.act==='cmall'){LS.set(BUDKEY,String(budget()?0:lastH()));return renderHome()}
   if(t.dataset.budd){const v=Math.max(15,Math.min(1440,(budget()||lastH())+ +t.dataset.budd));LS.set(BUDKEY,String(v));LS.set('study-budh',String(v));return renderHome()}
+  if(t.dataset.act==='cmedit'){const i=document.createElement('input');i.className='cmin';i.inputMode='text';i.placeholder='на пр. 2:30';i.setAttribute('aria-label','Колку време имаш (на пр. 2:30, 90 мин, 1.5 ч)');i.value='';t.replaceWith(i);i.focus();
+    let done=false;const fin=ok=>{if(done)return;done=true;const v=ok?parseTime(i.value):0;if(v){LS.set(BUDKEY,String(v));LS.set('study-budh',String(v))}renderHome()};
+    i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fin(true)}if(e.key==='Escape'){e.preventDefault();fin(false)}});i.addEventListener('blur',()=>fin(true));return}
   if(t.dataset.act==='cmtog'){LS.set('study-cmopen',LS.get('study-cmopen')==='1'?'':'1');return renderHome()}
   if(t.dataset.oc){const[id,r]=t.dataset.oc.split(':');return outcome(id,r==='pass')}
   if(!OB)return;
