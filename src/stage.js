@@ -3,7 +3,7 @@
 const MYKEY='study-subjects',BUDKEY='study-budget';
 /* the subjects the student picked; nothing picked yet = all of them */
 function mySubs(){let v=null;try{v=JSON.parse(localStorage.getItem(MYKEY)||'null')}catch(e){}return Array.isArray(v)&&v.length?SUBS.filter(s=>v.includes(s.id)):SUBS}
-const KOLS=['1. колоквиум','2. колоквиум'],IMPW=[.6,1,1.5],CHW=[1,1.5,3];
+const KOLS=['1-ви колоквиум','2-ри колоквиум'],IMPW=[.6,1,1.5],CHW=[1,1.5,3];
 /* stage = {mode:'kol', kols:[{date,res},{date,res}], imp} | {mode:'ses', chance:1..3, date, imp} | {mode:'done', imp}; res: null | 'pass' | 'fail' */
 const kolIx=g=>g.kols[0]&&g.kols[0].res==='pass'?1:0;
 const stDate=g=>!g?'':g.mode==='kol'?(g.kols[kolIx(g)]||{}).date||'':g.mode==='ses'?g.date||'':'';
@@ -18,7 +18,7 @@ function inScope(n){const sc=scopeSecs(SUB,S);if(!sc)return true;const q=Q[n],c=
 function wOf(sub,st){const g=(st.set||{}).stage||null,imp=g?g.imp||2:2,ses=!!g&&g.mode==='ses',ch=ses?g.chance||1:1,d=daysTo((st.set||{}).exam||'');
   const cl=d!==null&&d>=0?(d<=7?2:d<=21?1.4:1):1,w=IMPW[imp-1]*CHW[ch-1]*cl;
   const when=d===null?'без датум':d<0?'датумот помина':d===0?'денес':d===1?'утре':'за '+d+' дена';
-  let what=!g?cap(exW(sub,st).n):g.mode==='done'?'Положен':g.mode==='kol'?KOLS[kolIx(g)]:(ch===3?'Последна шанса':ch+'. шанса');
+  let what=!g?cap(exW(sub,st).n):g.mode==='done'?'Положен':g.mode==='kol'?KOLS[kolIx(g)]:['1-ви испит','2-ри испит','3-ти испит'][ch-1];
   const sn=ses?sesName(g.date):'';
   const why=[what,sn,g&&g.mode==='done'?'':when,imp===3?'висока важност':imp===1?'ниска важност':''].filter(Boolean).join(' · ');
   const badge=!g?'':g.mode==='done'?'Положен':ses&&ch===3?'Последна шанса':ses&&ch===2||imp===3?'Висок приоритет':imp===1?'Низок приоритет':'';
@@ -45,9 +45,9 @@ function openOnb(o){o=o||{};const mine=mySubs(),set=LS.get(MYKEY)!==null;
   if(!OB.open)OB.open=OB.sel[0];paintOnb();if(!$('#dlg').open)$('#dlg').showModal()}
 const CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const obSeg=(lab,items)=>'<div class="obs seg ctl" role="group" aria-label="'+lab+'">'+items.map(([attr,t,on,cls])=>'<button type="button" '+attr+' aria-pressed="'+!!on+'"'+(cls?' class="'+cls+'"':'')+'>'+t+'</button>').join('')+'</div>';
-/* the path of a subject: 0 = 1. колоквиум, 1 = 2. колоквиум, 2–4 = 1./2./последна шанса во сесија, 5 = положен */
-const NSH=['1. кол.','2. кол.','1. рок','2. рок','Последна','Положен'];
-const NODES=['1. колоквиум','2. колоквиум','1. испитен рок','2. испитен рок','Последна шанса','Положен'];
+/* the path of a subject: 0–1 = 1-ви/2-ри колоквиум, 2–4 = 1-ви/2-ри/3-ти испит (3-ти = последна шанса), 5 = положен */
+const NSH=['1-ви кол.','2-ри кол.','1-ви исп.','2-ри исп.','3-ти исп.','Положен'];
+const NODES=['1-ви колоквиум','2-ри колоквиум','1-ви испит','2-ри испит','3-ти испит','Положен'];
 /* what an earlier step on the path shows: 'ok' passed, 'x' failed or missed, 'skip' never needed (passed through both kolokviums) */
 const viaKol=g=>g.kols[0].res==='pass'&&g.kols[1].res==='pass';
 function markOf(g,i){const nd=nodeOf(g);if(i>=nd)return'';if(i<2)return g.kols[i].res==='pass'?'ok':'x';
@@ -76,7 +76,7 @@ function obCard(s,sh){const g=OB.g[s.id],nd=nodeOf(g),w=wOf(s,stOf(g)),sc=scopeS
   const imp=[['Може да чека','ќе го полагам кога ќе стигнам'],['Нормално','како и другите'],['Мора да го положам','му давам предност']].map(([t,x],i)=>{const on=(g.imp||2)===i+1;
     return'<button type="button" class="kimp" data-obi="'+s.id+':'+(i+1)+'" aria-pressed="'+on+'"><span class="kbars">'+[0,1,2].map(j=>'<i class="'+(j<=i?'f':'')+'"></i>').join('')+'</span><span><b>'+t+'</b><small>'+x+'</small></span></button>'}).join('');
   const when=nd<2?NODES[nd]:'испитот';
-  return'<section class="ksd"><div class="ksh">'+sdot(s)+'<h3>'+esc(s.name)+'</h3>'+(w.badge?'<em class="obb'+(w.hot?' hot':w.badge==='Низок приоритет'||w.done?' low':'')+'">'+w.badge+'</em>':'')+(canPass(g)&&nd<5&&OB.conf!==s.id?'<button class="b sm pri kpassb" data-obn="'+s.id+':5">✓ Положив</button>':'')+'</div>'+
+  return'<section class="ksd"><div class="ksh">'+sdot(s)+'<h3>'+esc(s.name)+'</h3>'+(w.badge?'<em class="obb'+(w.hot?' hot':w.badge==='Низок приоритет'||w.done?' low':'')+'">'+w.badge+'</em>':'')+'</div>'+
     '<p class="kcap">ПАТОТ НА ПРЕДМЕТОТ</p>'+path+(OB.conf===s.id?'<div class="kconf"><b>Го положи '+esc(s.name)+'?</b><span class="note">Предметот ќе се означи како положен и повеќе нема да добива време.</span><div><button class="b pri" data-obok="'+s.id+'">Да, положив!</button><button class="b" data-obno="1">Не уште</button></div></div>':'')+
     (nd===5?'<p class="note">Честитки! Предметот повеќе не добива време во „Учи сè“.</p>':
     '<div class="kcols"><div><p class="kcap">КОГА Е '+esc(when.toUpperCase())+'?</p>'+obCal(s,g)+(sc?'<p class="note">Сега учиш само: '+sc.map(i=>esc(secS(s.sections[i]))).join(', ')+'.</p>':'')+'</div>'+
