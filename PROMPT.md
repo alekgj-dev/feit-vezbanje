@@ -40,6 +40,7 @@ Spin up parallel worker chats (choosing effort level based on chunk size/difficu
 - For every problem/task type, record:
   - Секција / АВ / ЛВ број и име
   - Како се препознава (клучни сигнали)
+  - Предзнаење: кои поими/формули/шаблони треба да се знаат ПРЕД првиот обид (за воведите во апликацијата)
   - Метод / алгоритам чекор по чекор со точни формули/шаблони
   - 1–2 решени примери (број и точна печатена страница / слајд / АВ број)
   - Слични или дополнителни задачи (ако постојат)
@@ -84,13 +85,46 @@ Rules:
 
 ## Чекор 2 – од `_Prep/` до предмет во апликацијата
 
-Кога ќе заврши чекор 1, во истиот разговор барам нешто вакво. Ова е пример, не мора да е збор по збор:
+Кога ќе заврши чекор 1, во истиот разговор го праќам ова. Целта е како кај Веројатност и статистика: прво вовед (концепти) што те подготвува, па сам ја пробуваш АВ задачата, а решението се отвора дел по дел. Не само читање готови решенија.
 
 ```text
 Using the work you did in _Prep/, look at the existing subjects in this Vezbanje repo (README.md + subjects/*)
 and add this subject the same way: subjects/<ime-na-predmet>/subject.json + questions/*.json.
+Reference for quality: subjects/verojatnost-statistika (concept intros) and subjects/mikroprocesorski-sistemi (problems).
+
+Content
 - Theory questions from THEORY_BANK.md (keep Priority A/B), problems from the solved exams, АВ and ЛВ.
 - If the subject has both theory and problems, use "tracks" (Теорија / Задачи) and "mix" so studying alternates.
 - Blueprints and "exams" should match the real exam structure (problems + theory).
-- Run `node build.mjs` and fix every error before you finish.
+
+Build me up before I see a problem (most important)
+- Before writing cards, list what a student must know to attempt the FIRST АВ problem of each topic, then the
+  next one, and so on (use "Предзнаење" from the index). Turn that list into concept intros in
+  questions/00-voved-koncepti.json ("intro": true), 1–2 per topic, about 6–12 in total.
+- Each intro: a short explanation in the professor's notation / code style (formula, table, diagram or a 5–10 line
+  code skeleton), the signal in a problem that tells you to use it, and the most common mistake. Then
+  "### Брза проверка (30 секунди)" with one tiny task; "k" = 2–4 checklist items, "a" = its solution.
+- The intros must be enough to attempt the problems after them: if solving АВ X needs a step that no earlier intro
+  covers, add it to an intro.
+- Link intros to problems with "g" (topic tag): an intro has one g, each problem lists the g of every intro it
+  needs. The app shows an intro right before the first new card with that tag.
+
+Problems: try first, then the solution in parts
+- In the Задачи track set "tryFirst": true, "rotate": false, and "code": true if the answers are code.
+- Give every problem "ord" = learning order: topic by topic in intro order; inside a topic the simplest АВ first,
+  then ЛВ, then exam tasks. "n" stays the id (never renumber).
+- "q" = the full original problem text (with its code/tables), not a summary. "src" = exact citation
+  (e.g. "АВ 3, Зад. 2" or "Испит 25.09.2026, Зад. 1").
+- Split long solutions into parts with "### (а) …", "### (б) …" headings and set "steps": true, so I can reveal
+  one part at a time. For code tasks, part (а) is the design (protocol, data structures, plan) before any code.
+- "h" = hint (recognition cue + first step), "k" = 3–6 item self-check, "sim" = 2–4 n of similar problems.
+
+Подсетник
+- If the subject has formulas, API calls, tables or pinouts worth looking up while solving, add sheet.json
+  (4–7 tabs, plus a "search" example). Otherwise skip it.
+
+Check
+- Run `node build.mjs` and fix every error and warning before you finish.
+- Print the Задачи queue for a fresh start (sorted by ord ?? n, each intro before the first card with its g) and
+  confirm that no problem comes before the intros it needs.
 ```

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" width="720" height="360">
+<rect width="720" height="360" fill="#ffffff" rx="14"/>
+<style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; fill: #1d1d1f; }
+  .ttl { font-size: 16px; font-weight: 700; }
+  .lbl { font-size: 13px; font-weight: 600; }
+  .sm  { font-size: 11.5px; fill: #3a3a3c; }
+  .chip { fill: #f5f5f7; stroke: #1d1d1f; stroke-width: 1.6; }
+  .bus { stroke-width: 5; fill: none; stroke-linecap: round; }
+  .sig { stroke: #1d1d1f; stroke-width: 1.8; fill: none; }
+</style>
+<text x="360" y="28" text-anchor="middle" class="ttl">8085: зошто треба леч (8282) и ALE</text>
+
+<!-- 8085 -->
+<rect x="40" y="60" width="130" height="170" rx="10" class="chip"/>
+<text x="105" y="88" text-anchor="middle" class="lbl">8085</text>
+<text x="160" y="125" text-anchor="end" class="sm">A8–A15</text>
+<text x="160" y="175" text-anchor="end" class="sm">AD0–AD7</text>
+<text x="160" y="215" text-anchor="end" class="sm">ALE</text>
+
+<!-- high address bus -->
+<path d="M170 120 H640" class="bus" stroke="#0071e3"/>
+<text x="650" y="124" class="lbl" fill="#0071e3">A8–A15</text>
+<text x="420" y="110" text-anchor="middle" class="sm">високите 8 бита: само адреса, цело време</text>
+
+<!-- AD bus -->
+<path d="M170 170 H300" class="bus" stroke="#b35c00"/>
+<path d="M240 170 V300 H640" class="bus" stroke="#b35c00"/>
+<text x="650" y="304" class="lbl" fill="#b35c00">D0–D7</text>
+<text x="440" y="292" text-anchor="middle" class="sm">истите жици во T2–T3 носат податок (до меморија и I/O)</text>
+
+<!-- latch -->
+<rect x="300" y="145" width="140" height="80" rx="10" class="chip"/>
+<text x="370" y="172" text-anchor="middle" class="lbl">8282 (леч)</text>
+<text x="370" y="192" text-anchor="middle" class="sm">STB ← ALE</text>
+<text x="370" y="210" text-anchor="middle" class="sm">OE̅ → GND</text>
+<path d="M440 170 H640" class="bus" stroke="#1a7f37"/>
+<text x="650" y="174" class="lbl" fill="#1a7f37">A0–A7</text>
+<text x="540" y="160" text-anchor="middle" class="sm">запамтена ниска адреса</text>
+
+<!-- ALE line -->
+<path d="M170 210 H270 V200 H300" class="sig"/>
+
+<!-- timing -->
+<text x="40" y="262" class="lbl">Еден машински циклус:</text>
+<g transform="translate(250,250)">
+  <rect x="0" y="0" width="80" height="22" fill="#e8f0fe" stroke="#0071e3"/><text x="40" y="15" text-anchor="middle" class="sm">T1</text>
+  <rect x="80" y="0" width="80" height="22" fill="#fff4e5" stroke="#b35c00"/><text x="120" y="15" text-anchor="middle" class="sm">T2</text>
+  <rect x="160" y="0" width="80" height="22" fill="#fff4e5" stroke="#b35c00"/><text x="200" y="15" text-anchor="middle" class="sm">T3</text>
+</g>
+<text x="40" y="335" class="sm">T1: AD0–AD7 = ниска адреса и ALE = 1 → лечот ја памети. T2–T3: AD0–AD7 = податок (RD̅ или WR̅ активен).</text>
+<text x="40" y="352" class="sm">8155, 8755, 8355 и 8185 имаат вграден леч: им се води ALE и AD0–AD7 директно, без 8282.</text>
+</svg>

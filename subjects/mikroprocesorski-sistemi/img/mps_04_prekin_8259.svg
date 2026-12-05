@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 350" width="720" height="350">
+<rect width="720" height="350" fill="#ffffff" rx="14"/>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#1d1d1f"/></marker></defs>
+<style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; fill: #1d1d1f; }
+  .ttl { font-size: 16px; font-weight: 700; }
+  .lbl { font-size: 13px; font-weight: 600; }
+  .sm  { font-size: 11.5px; fill: #3a3a3c; }
+  .chip { fill: #f5f5f7; stroke: #1d1d1f; stroke-width: 1.6; }
+  .st { fill: #e8f0fe; stroke: #0071e3; stroke-width: 1.4; }
+  .ln { stroke: #1d1d1f; stroke-width: 1.8; fill: none; marker-end: url(#ar); }
+</style>
+<text x="360" y="28" text-anchor="middle" class="ttl">8086 + 8259A: што се случува кога уредот бара прекин</text>
+
+<rect x="30" y="60" width="110" height="50" rx="8" class="chip"/><text x="85" y="82" text-anchor="middle" class="lbl">уред</text><text x="85" y="99" text-anchor="middle" class="sm">(пр. тастатура)</text>
+<rect x="210" y="50" width="140" height="70" rx="8" class="chip"/><text x="280" y="74" text-anchor="middle" class="lbl">8259A</text><text x="280" y="92" text-anchor="middle" class="sm">приоритет, маски</text><text x="280" y="108" text-anchor="middle" class="sm">ICW2 = 20h</text>
+<rect x="430" y="50" width="140" height="70" rx="8" class="chip"/><text x="500" y="80" text-anchor="middle" class="lbl">8086</text><text x="500" y="98" text-anchor="middle" class="sm">IF = 1 (STI)</text>
+<path d="M140 85 H205" class="ln"/><text x="172" y="78" text-anchor="middle" class="sm">IR1</text>
+<path d="M350 75 H425" class="ln"/><text x="388" y="68" text-anchor="middle" class="sm">INT → INTR</text>
+<path d="M430 100 H355" class="ln"/><text x="392" y="114" text-anchor="middle" class="sm">INTA̅ ×2</text>
+
+<g transform="translate(30,150)">
+  <rect x="0" y="0" width="200" height="54" rx="8" class="st"/>
+  <text x="10" y="20" class="lbl">1. Тип на магистралата</text>
+  <text x="10" y="40" class="sm">D0–D7 = 20h + 1 = 21h (тип 33)</text>
+  <path d="M200 27 H235" class="ln"/>
+  <rect x="240" y="0" width="200" height="54" rx="8" class="st"/>
+  <text x="250" y="20" class="lbl">2. Зачувај и забрани</text>
+  <text x="250" y="40" class="sm">PUSH FLAGS, IF = 0, TF = 0</text>
+  <path d="M440 27 H475" class="ln"/>
+  <rect x="480" y="0" width="180" height="54" rx="8" class="st"/>
+  <text x="490" y="20" class="lbl">3. PUSH CS, PUSH IP</text>
+  <text x="490" y="40" class="sm">адреса на враќање</text>
+</g>
+<g transform="translate(30,230)">
+  <rect x="0" y="0" width="200" height="54" rx="8" class="st"/>
+  <text x="10" y="20" class="lbl">4. Читај од IVT</text>
+  <text x="10" y="40" class="sm">4 · 33 = 132 = 84h: IP, па CS</text>
+  <path d="M200 27 H235" class="ln"/>
+  <rect x="240" y="0" width="200" height="54" rx="8" class="st"/>
+  <text x="250" y="20" class="lbl">5. ISR (PROC FAR)</text>
+  <text x="250" y="40" class="sm">работа, на крај EOI (20h) на W_0</text>
+  <path d="M440 27 H475" class="ln"/>
+  <rect x="480" y="0" width="180" height="54" rx="8" class="st"/>
+  <text x="490" y="20" class="lbl">6. IRET</text>
+  <text x="490" y="40" class="sm">POP IP, CS, FLAGS</text>
+</g>
+<text x="360" y="320" text-anchor="middle" class="sm">Без EOI на W_0 (кога ICW4 = 01h) 8259A мисли дека прекинот уште трае → нема нови прекини со ист или понизок приоритет.</text>
+<text x="360" y="338" text-anchor="middle" class="sm">NMI нема 8259A: тип 2 е фиксен, векторот е на 0008h.</text>
+</svg>

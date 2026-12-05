@@ -1,0 +1,37 @@
+{
+ "name": "Подсетник",
+ "search": "recv_all, Lock, pickle, allow_none",
+ "intro": "Python stdlib за задачите (`socket`, `struct`, `threading`, `pickle`, `xmlrpc`) на едно место, како во АВ/ЛВ скриптите од 2026. Пребарувај со полето.",
+ "tabs": [
+  {
+   "id": "udp",
+   "name": "UDP",
+   "md": "### Сервер и клиент\n```python\nfrom socket import *\ns = socket(AF_INET, SOCK_DGRAM)\ns.bind(('127.0.0.1', 7777))             # само серверот\ndata, addr = s.recvfrom(65535)          # bytes, (ip, porta)\ns.sendto('odgovor'.encode(), addr)       # одговор до тој што пишал\n```\n```python\ns = socket(AF_INET, SOCK_DGRAM)          # клиент\ns.sendto(msg.encode(), ('127.0.0.1', 7777))\ndata, _ = s.recvfrom(65535)\n```\n\n### connect кај UDP\n`s.connect(ADR)` не праќа ништо преку мрежата. Само ја запишува адресата, па може `send` / `recv`, и сокетот прима само од таа адреса.\n\n### Timeout + експоненцијално чекање (AV2 зад.2)\n```python\ndelay = 0.1\nwhile True:\n    s.send(b)\n    s.settimeout(delay)\n    try:\n        data = s.recv(65535)\n    except timeout:                      # со from socket import * (не socket.timeout)\n        delay *= 2\n        if delay > 2.0:\n            raise RuntimeError('serverot ne odgovara')\n    else:\n        break\n```\n\n### Замки\n- `getsockname()` пред првото `sendto` на Windows → `WinError 10022`.\n- `print(sys.stderr, ...)` не печати на stderr; правилно е `print(..., file=sys.stderr)`."
+  },
+  {
+   "id": "tcp",
+   "name": "TCP и рамки",
+   "md": "### Сервер и клиент\n```python\ns = socket(AF_INET, SOCK_STREAM)\ns.setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)\ns.bind(('127.0.0.1', 7777))\ns.listen()\nwhile True:\n    sc, addr = s.accept()                # нов сокет само за тој клиент\n    threading.Thread(target=opsluziKlient, args=(sc,)).start()\n```\n```python\ns = socket(AF_INET, SOCK_STREAM)         # клиент\ns.connect(('127.0.0.1', 7777))\n```\n\n### Рамка: 4 бајти должина + бајти\n```python\ndef recv_all(sc, n):\n    data = b''\n    while len(data) < n:\n        more = sc.recv(n - len(data))\n        if not more:\n            raise EOFError(f'read {len(data)} from {n}B message.')\n        data += more\n    return data\n\ndef prati(sc, msg):                      # msg: str\n    b = msg.encode()\n    sc.sendall(struct.pack(\"!i\", len(b)) + b)\n\ndef primi(sc):                           # -> str\n    n = struct.unpack(\"!i\", recv_all(sc, 4))[0]\n    return recv_all(sc, n).decode()\n```\n| Повик | Значење |\n| :-- | :-- |\n| `\"!i\"` | `!` = мрежен редослед (big-endian), `i` = 4-бајтен цел број |\n| `sc.recv(n)` | **најмногу** n бајти; `b''` = врската е затворена |\n| `sc.sendall(b)` | праќа сè (`send` може да прати само дел) |\n| `s.getsockname()` | `(ip, porta)` на мојот сокет |"
+  },
+  {
+   "id": "niski",
+   "name": "Нишки и Lock",
+   "md": "### Нишка\n```python\nimport threading\nthreading.Thread(target=f, args=(x,)).start()               # (x,) е торка\nthreading.Thread(target=slusaj, args=(ss,), daemon=True).start()  # умира со програмата\n```\n\n### Lock околу заеднички речник\n```python\nl = threading.Lock()\nwith l:\n    if korime in klienti:\n        prati(sc, 'Greska|Zafateno ime.')\n    else:\n        klienti[korime] = sc\n```\n\n### Нишка по клиент со чистење\n```python\ndef opsluziKlient(sc):\n    korime = None\n    try:\n        while True:\n            poraka = primi(sc).split('|')\n            ...\n    except (EOFError, ConnectionError):\n        with l:\n            if korime in klienti:\n                del klienti[korime]\n        sc.close()\n```\n\n### Клиент\nСинхрона регистрација (прати → чекај одговор), па `Thread(target=cekaj, args=(s,))` што прима и печати, а главната нишка чита `input()`."
+  },
+  {
+   "id": "podatoci",
+   "name": "Бајти, pickle, протокол",
+   "md": "### Бајти\n| Што | Код |\n| :-- | :-- |\n| текст → бајти | `msg.encode()` |\n| бајти → текст | `b.decode()` |\n| големина во бајти | `len(msg.encode())` (кирилица = 2 B по буква) |\n| објект → бајти | `pickle.dumps(obj)` (без `.encode()`) |\n| бајти → објект | `pickle.loads(b)` |\n\n### Парсирање команди\n```python\n'MSG ana zdravo svet'.split(' ', 2)   # ['MSG', 'ana', 'zdravo svet']\n'porakado|bob|a|b'.split('|', 2)      # ['porakado', 'bob', 'a|b']\n```\n\n### Протокол во коментар (на испит)\n```python\n# klient -> server:  REG korime | LIST | MSG korime tekst | BROADCAST tekst\n# server -> klient:  OK|...  /  Greska|...  /  pickle lista za LIST\n# klienti = {korime: sc}   (pod Lock)\n```"
+  },
+  {
+   "id": "rpc",
+   "name": "XML-RPC",
+   "md": "### Сервер\n```python\nfrom xmlrpc.server import SimpleXMLRPCServer\nserver = SimpleXMLRPCServer(('127.0.0.1', 12345), allow_none=True)\nserver.register_function(najava)               # или (f, 'ime')\nserver.register_introspection_functions()      # listMethods, methodHelp\nserver.register_multicall_functions()\nserver.serve_forever()\n```\n\n### Клиент\n```python\nimport xmlrpc.client\nproxy = xmlrpc.client.ServerProxy('http://127.0.0.1:12345')\nodg = proxy.prati_korisnik(ja, do)\nif isinstance(odg, str):\n    print(odg)                 # грешка\nelse:\n    ip, porta = odg            # торката стига како листа\n```\n```python\nmc = xmlrpc.client.MultiCall(proxy)\nmc.addition(1, 2); mc.remote_repr('abc')\nfor r in mc():\n    print(r)\n```\n\n### Правила\n- `return` во **секоја** гранка; `None` бара `allow_none=True`.\n- Клучевите на речник што се враќа мора да се стрингови.\n- Исклучок на серверот стига кај клиентот како `xmlrpc.client.Fault`."
+  },
+  {
+   "id": "ispit",
+   "name": "Испит и замки",
+   "md": "### Зад.1 (40 п.): централизиран сервер\n1. Протокол во коментар.\n2. `klienti = {korime: sc}` или `{korime: addr}` + `Lock`.\n3. Сервер: UDP јамка или TCP `accept` + нишка.\n4. Клиент: регистрација → нишка што слуша → `input()`.\n5. Рабови: зафатено име, непостоечки примач, лимит во бајти, чистење, pickle за листи.\n\n### Зад.2 (60 п.): P2P + RPC + TCP\n1. RPC сервер = именик: `korisnici`, `grupi`, улоги.\n2. Најава ја праќа портата на **слушачкиот** сокет.\n3. Порака: RPC „каде е?“ → TCP директно (рамка `!i`).\n4. Одјава: `najaven = 0` + бришење од сите групи.\n\n### Најчести грешки\n| Грешка | Поправка |\n| :-- | :-- |\n| `args=(sc)` | `args=(sc,)` |\n| `len(msg)` за рамка | `len(msg.encode())` |\n| `except socket.timeout` по `from socket import *` | `except timeout` |\n| функција без `return` во некоја гранка | `return 'Greska ...'` + `allow_none=True` |\n| адреса од `accept()` за P2P | `ss.getsockname()` на слушачкиот |\n| нишката слуша пред одговорот за регистрација | прво синхрон одговор, па нишка |\n| `for g in grupi:` очекувајќи објекти | `for ime in grupi: grupi[ime].clenovi` |\n| корисникот останува по исклучување | `try/except EOFError` → `del` |"
+  }
+ ]
+}

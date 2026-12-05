@@ -57,6 +57,7 @@ for (const dir of fs.readdirSync(SUBJ).sort()) {
         if (!t.id || !t.name || tid.has(t.id) || !Array.isArray(t.sections) || !t.sections.length || t.sections.some(k => !(k in s.sections))) return err(W, 'tracks[' + i + ']: треба единствен id, name и sections со постоечки делови');
         if (t.rotate !== undefined && typeof t.rotate !== 'boolean') err(W, 'tracks[' + i + '].rotate: true или false');
         if (t.long !== undefined && typeof t.long !== 'boolean') err(W, 'tracks[' + i + '].long: true или false');
+        for (const k of ['tryFirst', 'code']) if (t[k] !== undefined && typeof t[k] !== 'boolean') err(W, 'tracks[' + i + '].' + k + ': true или false');
         tid.add(t.id); t.sections.forEach(k => { if (used.has(k)) err(W, 'tracks: делот ' + k + ' е во две групи'); used.add(k) });
       });
       s.sections.forEach((_, k) => { if (!used.has(k)) warns.push(W + ': делот ' + k + ' не е во ниту една група (tracks)') }) }
@@ -97,13 +98,27 @@ for (const dir of fs.readdirSync(SUBJ).sort()) {
       if (q.examOnly !== undefined && typeof q.examOnly !== 'boolean') err(w, 'examOnly треба да е true/false');
       if (q.intro !== undefined && typeof q.intro !== 'boolean') err(w, 'intro треба да е true/false');
       if (q.pr !== undefined && q.pr !== 'A' && q.pr !== 'B') err(w, 'pr треба да е "A" или "B"');
+      if (q.src !== undefined) T('src', q.src);
+      if (q.steps !== undefined && typeof q.steps !== 'boolean') err(w, 'steps треба да е true/false');
+      if (q.ord !== undefined && typeof q.ord !== 'number') err(w, 'ord треба да е број (редослед на учење)');
+      if (q.g !== undefined && !(typeof q.g === 'string' || (Array.isArray(q.g) && q.g.every(x => typeof x === 'string')))) err(w, 'g (тема) треба да е текст или листа од текстови');
+      if (q.sim !== undefined && !(Array.isArray(q.sim) && q.sim.every(Number.isInteger))) err(w, 'sim треба да е листа од броеви n');
       const { full: fl, ...rest } = q;
       if (fl) full[q.n] = fl;
       qs.push(rest);
     });
   }
   if (!qs.length) { warns.push(dir + ': нема прашања, прескокнато'); continue; }
-  qs.sort((a, b) => a.n - b.n);
+  for (const q of qs) for (const n of q.sim || []) if (!seen.has(n) || n === q.n) err(dir + ' #' + q.n, 'sim: нема друга задача со n = ' + n);
+  const intG = new Set(qs.filter(q => q.intro && q.g).map(q => q.g)), useG = new Set(qs.filter(q => !q.intro).flatMap(q => [].concat(q.g || []))), introsG = qs.filter(q => q.intro && q.g);
+  for (const q of introsG) { if (typeof q.g !== 'string') err(dir + ' #' + q.n, 'g кај вовед е еден текст'); else if (!useG.has(q.g)) warns.push(dir + ' #' + q.n + ': воведот „' + q.g + '“ не е закачен на ниту една картичка'); }
+  // optional cheat sheet: sheet.json = { name, intro?, tabs: [{ id, name, md }] }
+  const shf = path.join(base, 'sheet.json');
+  if (fs.existsSync(shf)) { const sh = parse(shf); const w = dir + '/sheet.json';
+    if (sh) { if (!Array.isArray(sh.tabs) || !sh.tabs.length) err(w, 'треба tabs: [{ id, name, md }]');
+      else { const ti = new Set(); sh.tabs.forEach((t, i) => { if (!t.id || !t.name || ti.has(t.id)) err(w, 'tabs[' + i + ']: треба единствен id и name'); ti.add(t.id); checkText(w + ' ' + t.id, t.md, s.math || !!s.tex, imgSet) }); if (sh.intro) checkText(w + ' intro', sh.intro, s.math || !!s.tex, imgSet); s.sheet = { name: sh.name || 'Подсетник', intro: sh.intro || '', search: sh.search || '', tabs: sh.tabs }; } } }
+  // ord (optional) = recommended learning order inside a track; n stays the id, so progress is kept
+  qs.sort((a, b) => (a.ord ?? a.n) - (b.ord ?? b.n) || a.n - b.n);
   const bp = new Set();
   for (const b of s.blueprints || []) {
     const w = W + ' blueprint ' + (b.id || '?');

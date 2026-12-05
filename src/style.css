@@ -302,3 +302,15 @@ body.combo nav.seg{display:none}body.combo .bar{grid-template-columns:minmax(0,1
 /* focus bar (subjects with tracks: theory / tasks) */
 .fbar{margin-top:-6px}.fbar select{min-height:40px;max-width:100%;font-size:14px}.tpill{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 @media(max-width:520px){.fbar select{flex:1 1 100%}}
+/* task source citation, similar tasks, step-by-step parts, code answer box */
+.src{font-size:13px;color:var(--mute);margin:10px 0 0}.src b{font-weight:600;color:var(--ink);margin-right:4px}
+.sim{margin-top:16px}.sim .tiles{margin:6px 0 0;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.sim .tile{background:var(--card2);box-shadow:none}
+.ans h5{font-size:15px;font-weight:650;margin:14px 0 6px;color:var(--bluet)}
+.ans.part{border-top:0;border-left:3px solid var(--blue);padding:2px 0 2px 14px}
+textarea.code,.yours.code{font:13.5px/1.5 ui-monospace,"SF Mono",Consolas,monospace;tab-size:8;white-space:pre;overflow-x:auto}
+textarea.code{min-height:240px}
+/* cheat sheet */
+.sheettabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.sheettabs .b[aria-pressed=true]{background:var(--ink);color:var(--card)}
+#sfind{width:100%;font:15px/1.4 var(--font);padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.sheetb{margin-top:10px;max-width:none;border-top:0;padding-top:0}.sheetb table{font-size:13px}.sheetb td,.sheetb th{vertical-align:top}
+.sheetb blockquote{margin:8px 0}
