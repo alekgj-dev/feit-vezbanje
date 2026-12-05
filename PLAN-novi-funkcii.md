@@ -54,7 +54,7 @@ The approved mockups are in `docs/mockup/`, one file per screen, prefixed with t
 - Block order in `startCM()`: subjects sorted by weight, block length scaled by weight (e.g. `max(2, round(9 × w / maxW))` instead of the fixed `CMN`).
 - Show: a stacked bar of minutes per subject in subject colors; a table „Предмет и зошто / Тежина % / Повторувања X од Y / Нови X од Y / Време“; the „Зошто“ line (e.g. „Последна шанса · јануарска сесија · за 54 дена“, red and bold for last chance); a line „Редослед: МПС 9 → ДС 3 → ВиС 2 …“; if something was cut: „Одложени за утре: … картички.“
 
-## Phase 2: Pomodoro
+## Phase 2: Pomodoro (ГОТОВО, види „Статус“ најдолу)
 
 - Top bar, next to the theme button: a chip with a small progress ring and the time left (orange during focus, green during a break). Hidden when the timer is off. Clicking opens a popover:
   - Big time, play/pause, skip.
@@ -108,3 +108,20 @@ One Worker in `worker/`, deployed by the owner on their own free Cloudflare acco
 - Screen: success header („Сигнали и системи е додаден · 84 прашања · 3 дела · веќе можеш да учиш“), „Сподели го со сите студенти“, fields „Твое име или прекар (по желба)“, „Кој модел го користеше?“ (select), „Белешка (по желба)“, a box with what is sent and what is not („Не се испраќа твојот напредок, ниту изворните PDF-ови“), a required checkbox „Ги проверив повеќето одговори со материјалите и имам право да ги споделам“, a black button with the GitHub logo „Испрати на GitHub“, then a green confirmation with a link to the PR. Footer: no GitHub account needed.
 - The Worker holds a fine-grained GitHub token limited to this repo (contents + pull requests). It creates a branch, commits `subjects/<id>/` (or the edited question files) and opens a PR with name, model and note in the description. Limits: max size (~10 MB), rate limit per IP, re-run the validation on the server. The owner reviews every PR before merging.
 - Fallback without the Worker: download the .zip and open a prefilled GitHub issue.
+
+## Статус
+
+| Фаза | Статус |
+|---|---|
+| 1. Избор на предмети, приоритети, „Учи сè за денес“ | не е почната |
+| 2. Помодоро | **готово** (branch `pomodoro`, Claude) |
+| 3. Уредување | не е почната |
+| 4. Свои предмети (рачно и со AI) | не е почната |
+| 5. Апликација за телефон | не е почната |
+| 6. Синхронизација и „Испрати на GitHub“ | не е почната |
+
+Phase 2 is done: don't redo it. What was built, so other phases can fit around it:
+- All code is in `src/pomodoro.js` (own IIFE, added by `build.mjs` after `app.js`) and a „Помодоро“ block at the end of `src/style.css`.
+- Hooks: the button `#pomob` and the panel `#pomo` in `src/body.html`; one tile in `renderStats()` via `window.POMO.statHTML()`.
+- State: `localStorage['study-pomo']` = `{ set:{work,brk,lng,rounds,sound,hide}, phase:'work'|'brk'|'lng', round, run, end, left, days:{'YYYY-MM-DD':{min,rounds}} }`. Phase 6 should sync `set` and `days`.
+- Behavior: a break starts by itself when focus ends, focus waits for you after a break. During a break (if „скриј ги картичките“ is on) an overlay hides the page. The tab title shows the time while running.
