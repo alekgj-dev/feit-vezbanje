@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="mk">
+<head>
+<meta charset="utf-8">
+<title>Учи сè за денес според приоритет</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0071e3}a:hover{color:#0058b0}
+</style>
+</helmet>
+<div style="width: 1040px; height: 960px; box-sizing: border-box; background: #f5f5f7; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; padding: 40px 48px; display: flex; flex-direction: column; gap: 18px">
+  <div>
+    <h1 style="margin: 0 0 6px; font-size: 34px; font-weight: 700; letter-spacing: -.02em">Денес</h1>
+    <p style="margin: 0; font-size: 15px; color: #6e6e73">Сабота, 5 декември · 3 предмети</p>
+  </div>
+  <div style="background: #fff; border-radius: 22px; padding: 26px 28px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 1px 2px #0000000a">
+    <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+      <div style="flex: 1; min-width: 260px">
+        <h2 style="margin: 0 0 4px; font-size: 22px">Учи сè за денес</h2>
+        <p style="margin: 0; font-size: 14px; color: #6e6e73">{{summary}}</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 13px; font-weight: 600; color: #6e6e73">Колку време имаш?</span>
+        <div style="display: flex; background: #7676801f; border-radius: 9px; padding: 2px">
+          <sc-for list="{{budgets}}" as="b" hint-placeholder-count="4">
+            <button type="button" onClick="{{b.pick}}" style="border: 0; border-radius: 7px; min-height: 34px; padding: 0 14px; font: 500 14px inherit; font-family: inherit; color: #1d1d1f; background: {{b.bg}}; cursor: pointer">{{b.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <button type="button" style="border: 0; background: #0071e3; color: #fff; font: 600 16px inherit; font-family: inherit; min-height: 48px; padding: 0 26px; border-radius: 14px; cursor: pointer; align-self: flex-end">Започни</button>
+    </div>
+    <div style="display: flex; height: 14px; border-radius: 99px; overflow: hidden; gap: 2px; background: #e5e5ea">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="3"><i style="width: {{r.barW}}; background: {{r.color}}"></i></sc-for>
+    </div>
+    <div style="display: flex; flex-direction: column">
+      <div style="display: grid; grid-template-columns: minmax(0, 2.4fr) repeat(4, minmax(0, 1fr)); gap: 12px; font-size: 12px; font-weight: 600; color: #6e6e73; padding: 0 0 8px; border-bottom: 1px solid #0000000f">
+        <span>ПРЕДМЕТ И ЗОШТО</span><span>ТЕЖИНА</span><span>ПОВТОРУВАЊА</span><span>НОВИ</span><span>ВРЕМЕ</span>
+      </div>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+        <div style="display: grid; grid-template-columns: minmax(0, 2.4fr) repeat(4, minmax(0, 1fr)); gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid #0000000f; font-size: 15px">
+          <span style="display: flex; gap: 10px; align-items: flex-start">
+            <i style="width: 10px; height: 10px; border-radius: 50%; background: {{r.color}}; flex: none; margin-top: 6px"></i>
+            <span style="display: flex; flex-direction: column; gap: 2px">
+              <b>{{r.name}}</b>
+              <span style="font-size: 13px; color: {{r.whyInk}}; font-weight: {{r.whyW}}">{{r.why}}</span>
+            </span>
+          </span>
+          <b style="font-variant-numeric: tabular-nums">{{r.share}}</b>
+          <span style="font-variant-numeric: tabular-nums">{{r.rev}}</span>
+          <span style="font-variant-numeric: tabular-nums">{{r.nw}}</span>
+          <span style="font-variant-numeric: tabular-nums">{{r.min}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="background: #f5f5f7; border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.5">
+      <b>Редослед:</b> {{order}}
+    </div>
+    <sc-if value="{{hasCut}}" hint-placeholder-val="{{ false }}">
+      <p style="margin: 0; font-size: 14px; color: #c93400">{{cut}}</p>
+    </sc-if>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+    <div style="background: #fff; border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px">
+      <b style="font-size: 15px">Тежина = важност × шанса × близина</b>
+      <span style="font-size: 13px; line-height: 1.45; color: #6e6e73">Важност: ниска 0,6 · нормална 1 · висока 1,5. Шанса: прва 1 · втора 1,5 · последна 3. Близина: последни 7 дена ×2, последни 3 недели ×1,4.</span>
+    </div>
+    <div style="background: #fff; border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px">
+      <b style="font-size: 15px">Времето се дели по тежина</b>
+      <span style="font-size: 13px; line-height: 1.45; color: #6e6e73">Секој предмет го добива својот дел од времето според тежината и прво ги прави доспеаните картички, па нови. Ако остане време, оди кај следниот по тежина.</span>
+    </div>
+    <div style="background: #fff; border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px">
+      <b style="font-size: 15px">Колоквиум = само неговите делови</b>
+      <span style="font-size: 13px; line-height: 1.45; color: #6e6e73">По положен 1. колоквиум, планот оди само до 2. Ако паднеш, предметот преминува во сесија и го опфаќа целиот материјал.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p){super(p);this.state={b:60}}
+  renderVals(){
+    const B=this.state.b,RM=.75,NM=2;
+    const subs=[
+      {name:'Микропроцесорски системи',short:'МПС',color:'#A65BC8',w:3,why:'Последна шанса · јануарска сесија · за 54 дена',hot:true,rv:30,plan:20},
+      {name:'Дистрибуирани системи',short:'ДС',color:'#17A2B8',w:1,why:'2. колоквиум · за 46 дена · нормална важност',rv:25,plan:12},
+      {name:'Веројатност и статистика',short:'ВиС',color:'#D4537E',w:.6,why:'1. шанса · за 54 дена · ниска важност',rv:15,plan:8}];
+    const W=subs.reduce((a,s)=>a+s.w,0);
+    subs.forEach(s=>{if(!B){s.r=s.rv;s.n=s.plan;return}const bud=B*s.w/W;s.r=Math.min(s.rv,Math.floor(bud/RM));s.n=Math.min(s.plan,Math.floor((bud-s.r*RM)/NM))});
+    if(B){let extra=B-subs.reduce((a,s)=>a+s.r*RM+s.n*NM,0);subs.forEach(s=>{while(extra>=RM&&s.r<s.rv){s.r++;extra-=RM}while(extra>=NM&&s.n<s.plan){s.n++;extra-=NM}})}
+    subs.forEach(s=>s.m=Math.round(s.r*RM+s.n*NM));
+    const T=subs.reduce((a,s)=>a+s.m,0)||1,mx=3;
+    const blk=s=>Math.max(2,Math.round(9*s.w/mx));const ord=[];
+    const q=subs.map(s=>({s,k:s.r+s.n}));for(let i=0;i<3&&ord.length<7;i++)q.forEach(x=>{if(x.k>0&&ord.length<7){const t=Math.min(x.k,blk(x.s));ord.push(x.s.short+' '+t);x.k-=t}});
+    const cuts=subs.filter(s=>s.n<s.plan||s.r<s.rv).map(s=>s.short+' '+(s.plan-s.n+s.rv-s.r));
+    const fmt=m=>m>=60?Math.floor(m/60)+' ч '+(m%60)+' мин':m+' мин';
+    return {
+      budgets:[[30,'30 мин'],[60,'1 ч'],[120,'2 ч'],[0,'Сè по план']].map(([v,l])=>({label:l,bg:B===v?'#fff':'transparent',pick:()=>this.setState({b:v})})),
+      summary:subs.reduce((a,s)=>a+s.r+s.n,0)+' картички · околу '+fmt(T),
+      rows:subs.map(s=>({name:s.name,color:s.color,why:s.why,whyInk:s.hot?'#d70015':'#6e6e73',whyW:s.hot?'600':'400',
+        share:Math.round(s.w/W*100)+'%',rev:s.r+' од '+s.rv,nw:s.n+' од '+s.plan,min:fmt(s.m),barW:(s.m/T*100)+'%'})),
+      order:ord.join(' → ')+' … (поголема тежина = подолги блокови)',
+      hasCut:cuts.length>0,
+      cut:'Одложени за утре: '+cuts.join(', ')+' картички. Планот автоматски ги распоредува.'
+    };
+  }
+}
+</script>
+</body>
+</html>

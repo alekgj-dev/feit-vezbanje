@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="mk">
+<head>
+<meta charset="utf-8">
+<title>Помодоро на телефон</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0071e3}a:hover{color:#0058b0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f5f5f7; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; padding: 56px 20px 28px; display: flex; flex-direction: column; align-items: center; gap: 22px">
+  <div style="align-self: stretch; display: flex; align-items: center">
+    <b style="font-size: 30px; letter-spacing: -.02em; flex: 1">Помодоро</b>
+    <span style="font-size: 13px; font-weight: 600; color: {{phaseInk}}; background: {{phaseBg}}; border-radius: 99px; padding: 4px 12px">{{phase}}</span>
+  </div>
+  <div style="align-self: stretch; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+    <sc-for list="{{presets}}" as="p" hint-placeholder-count="4">
+      <button type="button" onClick="{{p.pick}}" style="border: 0; min-height: 48px; border-radius: 12px; background: {{p.bg}}; color: {{p.ink}}; font: 600 14px inherit; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2">{{p.top}}<span style="font-size: 11px; font-weight: 500; opacity: .8">{{p.sub}}</span></button>
+    </sc-for>
+  </div>
+  <div style="position: relative; width: 280px; height: 280px; margin-top: 10px">
+    <svg viewBox="0 0 280 280" width="280" height="280" aria-hidden="true"><circle cx="140" cy="140" r="124" fill="none" stroke="#e5e5ea" stroke-width="18"/><circle cx="140" cy="140" r="124" fill="none" stroke="{{ringColor}}" stroke-width="18" stroke-linecap="round" stroke-dasharray="779.1" stroke-dashoffset="{{offset}}" transform="rotate(-90 140 140)"/></svg>
+    <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+      <span style="font-size: 60px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums">{{clock}}</span>
+      <span style="font-size: 15px; color: #6e6e73">круг {{round}} од 4</span>
+    </div>
+  </div>
+  <div style="display: flex; gap: 18px; align-items: center">
+    <button type="button" aria-label="Почни одново" onClick="{{reset}}" style="width: 56px; height: 56px; border-radius: 50%; border: 0; background: #7676801f; display: grid; place-items: center; cursor: pointer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 4v4.5h4.5"/></svg></button>
+    <button type="button" onClick="{{toggle}}" style="min-width: 150px; height: 64px; border-radius: 32px; border: 0; background: #0071e3; color: #fff; font: 600 18px inherit; font-family: inherit; cursor: pointer">{{btn}}</button>
+    <button type="button" aria-label="Прескокни" onClick="{{skip}}" style="width: 56px; height: 56px; border-radius: 50%; border: 0; background: #7676801f; display: grid; place-items: center; cursor: pointer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l9 7-9 7zM18 5v14"/></svg></button>
+  </div>
+  <div style="flex: 1"></div>
+  <a href="#" style="align-self: stretch; background: #fff; border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; color: #1d1d1f; text-decoration: none">
+    <i style="width: 10px; height: 10px; border-radius: 50%; background: #17A2B8; flex: none"></i>
+    <span style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 15px">Продолжи со учење</b><span style="font-size: 13px; color: #6e6e73">Тајмерот продолжува додека учиш</span></span>
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#6e6e73" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+  </a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){super(p);this.state={work:25,brk:5,left:25*60,run:false,brkPhase:false,round:1}}
+  componentDidMount(){this.t=setInterval(()=>{const s=this.state;if(!s.run)return;if(s.left>1)this.setState({left:s.left-1});else this.next()},1000)}
+  componentWillUnmount(){clearInterval(this.t)}
+  next(){const s=this.state;const b=!s.brkPhase;this.setState({brkPhase:b,left:(b?s.brk:s.work)*60,round:b?s.round:Math.min(4,s.round+1)})}
+  renderVals(){
+    const s=this.state,total=(s.brkPhase?s.brk:s.work)*60,mm=String(Math.floor(s.left/60)).padStart(2,'0'),ss=String(s.left%60).padStart(2,'0');
+    const ps=[[25,5],[50,10],[90,15],[40,8]];
+    return {
+      clock:mm+':'+ss,round:s.round,
+      offset:String(779.1*(1-s.left/total)),
+      ringColor:s.brkPhase?'#248a3d':'#ff9500',
+      phase:s.brkPhase?'Пауза':'Фокус',
+      phaseInk:s.brkPhase?'#248a3d':'#c93400',
+      phaseBg:s.brkPhase?'#34c7591f':'#ff95001f',
+      btn:s.run?'Пауза':'Почни',
+      toggle:()=>this.setState({run:!s.run}),
+      reset:()=>this.setState({left:total,run:false}),
+      skip:()=>this.next(),
+      presets:ps.map(([w,b],i)=>{const on=s.work===w&&s.brk===b;return {top:i===3?'Свое':w+' мин',sub:i===3?w+' / '+b:'пауза '+b,bg:on?'#1d1d1f':'#fff',ink:on?'#fff':'#1d1d1f',pick:()=>this.setState({work:w,brk:b,left:w*60,run:false,brkPhase:false})}})
+    };
+  }
+}
+</script>
+</body>
+</html>

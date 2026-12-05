@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="mk">
+<head>
+<meta charset="utf-8">
+<title>Синхронизација меѓу уреди</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0071e3}a:hover{color:#0058b0}
+</style>
+</helmet>
+<div style="width: 1040px; height: 820px; box-sizing: border-box; background: #f5f5f7; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; padding: 40px 48px; display: flex; flex-direction: column; gap: 18px">
+  <div>
+    <h1 style="margin: 0 0 6px; font-size: 32px; font-weight: 700; letter-spacing: -.02em">Поставки › Уреди</h1>
+    <p style="margin: 0; font-size: 15px; color: #6e6e73">Ист напредок на телефон и компјутер, без лозинка и без е-пошта.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px">
+    <div style="background: #fff; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <i style="width: 9px; height: 9px; border-radius: 50%; background: #34c759"></i>
+        <b style="font-size: 15px">Синхронизирано пред 2 мин</b>
+      </div>
+      <p style="margin: 0; font-size: 13px; font-weight: 600; color: #6e6e73">ТВОЈОТ КОД ЗА СИНХРОНИЗАЦИЈА</p>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <code style="flex: 1; font: 600 22px ui-monospace, Consolas, monospace; letter-spacing: .04em; background: #f5f5f7; border-radius: 12px; padding: 12px 14px">ТИГАР-ЛАМБА-7Q2K</code>
+        <button type="button" style="border: 0; background: #7676801f; color: #1d1d1f; font: 500 14px inherit; font-family: inherit; min-height: 44px; padding: 0 14px; border-radius: 12px; cursor: pointer">Копирај</button>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.45; color: #3a3a3c">Кој го има кодот, го гледа и менува твојот напредок. Не го објавувај.</p>
+      <div style="display: flex; flex-direction: column; border-top: 1px solid #0000000f">
+        <div style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid #0000000f; font-size: 15px"><span style="flex: 1">Лаптоп · Chrome</span><span style="font-size: 13px; color: #6e6e73">овој уред</span></div>
+        <div style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid #0000000f; font-size: 15px"><span style="flex: 1">iPhone · почетен екран</span><span style="font-size: 13px; color: #6e6e73">пред 3 ч</span></div>
+      </div>
+      <div style="display: flex; gap: 10px">
+        <button type="button" style="border: 0; background: #7676801f; color: #1d1d1f; font: 500 14px inherit; font-family: inherit; min-height: 40px; padding: 0 14px; border-radius: 10px; cursor: pointer">Нов код</button>
+        <button type="button" style="border: 0; background: #ff3b301a; color: #d70015; font: 500 14px inherit; font-family: inherit; min-height: 40px; padding: 0 14px; border-radius: 10px; cursor: pointer">Исклучи синхронизација</button>
+      </div>
+    </div>
+    <div style="background: #fff; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+      <b style="font-size: 17px">Поврзи го телефонот</b>
+      <div style="display: flex; gap: 18px; align-items: center">
+        <div role="img" aria-label="QR код" style="width: 150px; height: 150px; flex: none; border-radius: 14px; background: #fff; border: 1px solid #d2d2d7; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; padding: 12px; box-sizing: border-box">
+          <sc-for list="{{qr}}" as="c" hint-placeholder-count="49"><i style="background: {{c}}; border-radius: 2px"></i></sc-for>
+        </div>
+        <ol style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.55; color: #3a3a3c; display: flex; flex-direction: column; gap: 6px">
+          <li>Скенирај го кодот со камерата на телефонот.</li>
+          <li>Се отвора апликацијата со твојот код, веќе поврзана.</li>
+          <li>Додај ја на почетниот екран: Сподели › Додај на почетен екран.</li>
+        </ol>
+      </div>
+      <div style="background: #f5f5f7; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+        <b style="font-size: 15px">Работи и без интернет</b>
+        <span style="font-size: 14px; line-height: 1.45; color: #3a3a3c">Учиш офлајн во возот, а кога ќе се поврзеш, напредокот се спојува. Ако на двата уреди си ја учел истата картичка, се зема последната оценка.</span>
+      </div>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #6e6e73">Имаш код од друг уред?
+        <span style="display: flex; gap: 8px">
+          <input placeholder="ЗБОР-ЗБОР-1234" style="flex: 1; font: 400 16px ui-monospace, Consolas, monospace; color: #1d1d1f; border: 1px solid #d2d2d7; border-radius: 10px; padding: 0 12px; min-height: 44px">
+          <button type="button" style="border: 0; background: #0071e3; color: #fff; font: 600 15px inherit; font-family: inherit; min-height: 44px; padding: 0 16px; border-radius: 10px; cursor: pointer">Поврзи</button>
+        </span>
+      </label>
+    </div>
+  </div>
+  <div style="background: #0071e314; border-radius: 16px; padding: 14px 18px; font-size: 14px; line-height: 1.5; color: #1d1d1f">
+    <b>Што се синхронизира:</b> напредок по предмет (FSRS картички, тестови, план), избраните предмети, твоите предмети и измени, поставки за помодоро и минути фокус.
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":820}}'>
+class Component extends DCLogic {
+  renderVals(){
+    const p='1110111100100110101111101011100110011101001110111';
+    return {qr:p.split('').map(b=>b==='1'?'#1d1d1f':'transparent')};
+  }
+}
+</script>
+</body>
+</html>

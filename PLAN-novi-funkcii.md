@@ -1,0 +1,110 @@
+# План: нови функции
+
+Spec for whoever implements these (Gemini or Claude). UI text stays in Macedonian, matching the app.
+
+The approved mockups are in `docs/mockup/`, one file per screen, prefixed with the phase number (e.g. `3-ureduvanje.dc.html` = Phase 3). They are design-tool source, not app code: read them for exact layout, colors, sizes, spacing and copy (inline `style="…"`), and the small script at the bottom for how controls behave. `{{name}}` holes, `<sc-for>` (loop) and `<sc-if>` (condition) are template syntax; don't copy them into the app. Reimplement in the app's own style (`src/style.css` classes and CSS variables, light and dark theme). The numbers in the mockups (card counts, dates) are examples.
+
+## Ground rules
+
+- `Vezbanje.html` is generated: edit `src/app.js`, `src/style.css`, `src/body.html`, `build.mjs`, then run `node build.mjs`. It must finish with no errors.
+- One phase per git branch. Only one agent touches `src/app.js` at a time; merge before starting the next phase that touches it.
+- Never renumber a question's `n` and never change a subject's `id` (progress is keyed on them: localStorage `<id>-state`, `<id>-test`).
+- Keep the existing look: `--blue`, cards `.panel`/`.stile`, segmented control `.seg`, system font, light and dark themes, works at phone width (< 860px uses the drawer).
+- After each phase: open `Vezbanje.html`, try the feature on desktop and at phone width, in light and dark.
+- Existing code to know: per-subject state `S` (`blank()`: `v,u,cards,intros,…`, settings in `S.set`, exam date `S.set.exam`), `save()`, `inSub(sub,fn)` to run code against another subject's state, `homeData()`/`renderHome()` (home screen), `cmLists()`, `cmPick()`, `startCM()` (the „Учи сè за денес“ mix, block size `CMN=5`), `forecast()`, `learnLists()`, `readiness()`. Account sync via `window.claude` (`connect()`, `syncSubject()`) only works when hosted as a Claude artifact.
+
+## Phase 1: first launch, subject stage, priorities, weighted „Учи сè за денес“
+
+**First launch (only when no subject has been chosen yet):**
+1. Step 1 „Кои предмети ги имаш?“: list of all subjects with a round check on each, then a dashed row „+ Додај предмет“ (opens Phase 4; until then hide it), then the button „Почни со N предмети“. Store the chosen ids in `localStorage['study-subjects']`. The subject menu and home screen show only chosen subjects. Поставки gets a „Предмети“ row to change the selection.
+2. Step 2 „Каде си со секој предмет?“: one card per chosen subject, collapsible:
+   - Segmented: „Колоквиуми“ / „Испитна сесија“.
+   - Колоквиуми: 1. колоквиум and 2. колоквиум, each with a date and a result (Претстои / Положен / Паднат). Text under: which sections the current kolokvium covers.
+   - Испитна сесија: „Која шанса ти е оваа сесија?“ three buttons „1. шанса“ / „2. шанса“ / „Последна“ (last one turns red when selected), and the exam date.
+   - „Колку ти е важен?“ segmented: Ниска / Нормална / Висока.
+   - Badge on the card header: „Последна шанса“ (white on red) or „Висок приоритет“ / „Нормален“ / „Низок приоритет“.
+   - The same card is available later from the subject's План screen.
+
+**Rules (FEIT):** a subject has 2 kolokviumi; passing both = done, no exam. Failing either one = the WHOLE subject goes to the session (no partial retake). Then up to 3 session chances.
+
+**Data**, in `S.set.stage` of each subject:
+```json
+{ "mode": "kol", "kols": [ {"date":"2026-11-14","res":"pass"}, {"date":"2027-01-20","res":null} ], "imp": 2 }
+{ "mode": "ses", "chance": 3, "date": "2027-01-28", "imp": 2 }
+{ "mode": "done" }
+```
+`imp`: 1 low, 2 normal, 3 high. Keep `S.set.exam` in sync with the next relevant date, so the existing plan, tests and calendar keep working.
+
+**Kolokvium scope:** `subject.json` gets optional `"kol": [[0,1,2],[3,4,5]]` (section indexes per kolokvium). In `kol` mode the plan and „Учи сè“ use only the current kolokvium's sections (new cards only; reviews of already-seen cards from other sections still come). No `kol` in subject.json = all sections. Add `kol` to the 4 existing subjects (ask the owner which sections belong to which kolokvium if unclear).
+
+**Transitions:** when a kolokvium/exam date has passed and its result is unknown, the home screen asks „Како помина …?“ with Положен / Паднат.
+- kol 1 passed: move on to kol 2. Both passed: `done` (hidden from „Учи сè“, shown as „Положен“).
+- any kol failed: `ses`, chance 1, ask for the session date.
+- session failed: chance + 1 (max 3), ask the next date. Session passed: `done`.
+
+**Weight** of a subject: `weight = importance × chance × closeness`
+- importance: low 0.6, normal 1, high 1.5
+- chance: kol or 1st chance 1, 2nd 1.5, last 3
+- closeness (days to its next date): ≤ 7 → ×2, ≤ 21 → ×1.4, else ×1
+
+**„Учи сè за денес“** (home card):
+- „Колку време имаш?“ segmented: 30 мин / 1 ч / 2 ч / Сè по план (remember the last choice).
+- Time estimate: 0.75 min per review, 2 min per new card (or reuse the app's existing estimate `estMin` if it exists).
+- Each subject gets `budget × weight / Σweight` minutes. Inside its share: due reviews first, then new cards (up to the plan's daily new count). Leftover minutes go to the next subject by weight (reviews, then new). „Сè по план“ = everything due + the plan's new cards, ordered by weight.
+- Block order in `startCM()`: subjects sorted by weight, block length scaled by weight (e.g. `max(2, round(9 × w / maxW))` instead of the fixed `CMN`).
+- Show: a stacked bar of minutes per subject in subject colors; a table „Предмет и зошто / Тежина % / Повторувања X од Y / Нови X од Y / Време“; the „Зошто“ line (e.g. „Последна шанса · јануарска сесија · за 54 дена“, red and bold for last chance); a line „Редослед: МПС 9 → ДС 3 → ВиС 2 …“; if something was cut: „Одложени за утре: … картички.“
+
+## Phase 2: Pomodoro
+
+- Top bar, next to the theme button: a chip with a small progress ring and the time left (orange during focus, green during a break). Hidden when the timer is off. Clicking opens a popover:
+  - Big time, play/pause, skip.
+  - Steppers: Фокус (5–120, step 5, default 25), Кратка пауза (1–30, default 5), Долга пауза (5–60, default 15), Круга до долга пауза (2–8, default 4).
+  - Presets: 25/5, 50/10, 90/15, Свое.
+  - Checkboxes: „Звук и известување на крај“, „Пауза = скриј ги картичките“.
+  - Line: „Денес: 3 круга · 75 мин фокус.“
+- Phone (< 860px): opening it shows a full-screen sheet with a big ring (280px), the presets as 4 buttons, „Почни/Пауза“ in the middle, reset and skip on the sides, and „Продолжи со учење“ at the bottom.
+- Store the end timestamp, not a ticking counter: survives reloads and sleeping tabs. Settings and the daily focus minutes in localStorage (`study-pomo`). Focus minutes appear in Статистика.
+- Notification API only if the user allows it; a short sound via WebAudio. Do not promise alerts on a locked phone.
+
+## Phase 3: Editing mode
+
+- A new tab „Уредување“ in the top segmented control (after Статистика). No separate admin screen.
+- Left column (~270px): search, questions grouped by section (small grey uppercase headers), each row: number, title (ellipsis), small dot: orange = changed, grey + strikethrough = deleted, green = new. Selected row: blue background, white text. „+ Ново прашање“ at the bottom.
+- Center: the question card exactly as in Учење, but editable in place: click the title or a paragraph to edit (light blue hover, blue ring on focus). Only the paragraph being edited shows its Markdown source, with a small toolbar: B, I, код, ∑ (formula), слика. Below the answer „+ пасус, код, формула или слика“. Section „ЗА САМООЦЕНУВАЊЕ“: the `k` items as editable checklist rows with ×, and „+ точка“.
+- Right column (~260px) „ДЕТАЛИ“: Дел (select), Извор (`src`/`ref`), Приоритет A/B segmented, „Сменето: …“, „Спореди со оригиналот“, red text button „Избриши го прашањето“.
+- Floating dark pill at the bottom center, only when there are changes: „3 изменети · 1 избришано · 1 ново“, „Врати сè“, „Испрати поправки“ (Phase 6). Autosave, „Се чува автоматски“ in the top bar.
+- Storage: an overlay per subject `localStorage['<id>-edits']` = `{ "<n>": {…changed fields} | {"del":true}, "new": [ …questions with n starting at max(n)+1000 ] }`. Applied on top of the built-in questions at load. Deleting only hides (progress kept). If the built-in question changed since the edit, show „Оригиналот е сменет“ on it.
+
+## Phase 4: Own subjects (manual and with AI)
+
+- „+ Додај предмет“ opens a wizard. Stepper chips at the top: 1 Основно → 2 Прашања → 3 Провери → 4 Испрати (по желба).
+- Step 1: name, exam type (Испит/Колоквиум), color (6 swatches, not red/orange/yellow/green), sections (chips + „+ дел“), which sections belong to kol 1 / kol 2, „Има формули“ checkbox. Then two choice cards: „Рачно“ and „Со AI (препорачано)“.
+- Рачно: opens the Phase 3 editor on the empty subject.
+- Со AI, four cards:
+  1. „Сите материјали во една папка“ with an example folder tree (predavanja/, zbirka.pdf, AV/, LV/, ispiti/).
+  2. „Отвори AI што чита датотеки“ (Claude Code, Gemini CLI…), model table from README (math → Gemini Neon high, programming/other → Claude Opus 5.5 high), link to README's student discount section.
+  3. „Копирај промпт“: chips showing what is pre-filled (id, sections, kolokvium split, format v1, self-check), a dark preview of the prompt, and the note that this is not PROMPT.md from the repo but one complete prompt that ends with a .zip.
+  4. „Увези го резултатот“: drop zone for a .zip or a folder (`webkitdirectory`). Then a result box: „X.zip е во ред · 84 прашања во 3 дела · 12 слики“, the warnings, „Поправи ги во уредувачот“ and „Копирај ги грешките за AI“.
+- In-app prompt: built by `build.mjs` from PROMPT.md stage 1–2 plus a NEW section in PROMPT.md, „Извоз за апликацијата“, that contains: the subject block filled by the app (id, name, exam, math, sections, kol split), the question format v1 (fields `n,s,t,q,a,k,h,type,ref,src,g,intro,ord,steps,pr,sim,examOnly`, `subject.json` fields incl. `tracks`, `blueprints`, `exams`, `kol`, `"fmt":1`) with one short example each of an intro, a theory question and a problem, the instruction to write and run a small check script and fix every error, images as webp/svg under ~200 KB, output `_Vezbanje/<id>.zip` with `subject.json`, `questions/`, `img/`. Keep PROMPT.md's existing step 2 for repo contributors.
+- Validation: move the checks from `build.mjs` into `src/validate.js`, used by both `build.mjs` and the import.
+- Storage: own subjects (JSON + images) in IndexedDB (localStorage is too small). They appear in the subject list like built-in ones. Unzip with a small vendored library (e.g. fflate) in `vendor/`.
+
+## Phase 5: Phone app
+
+- `manifest.webmanifest` + icons + a service worker that caches `Vezbanje.html` and `vendor/` for offline use. Works on GitHub Pages. The downloaded single file keeps working without it.
+- The layout already works on phones; just check the new screens at 375px.
+
+## Phase 6: Sync and „Испрати на GitHub“ (Cloudflare Worker)
+
+One Worker in `worker/`, deployed by the owner on their own free Cloudflare account (the owner creates the account and the GitHub token, not the AI).
+
+**Sync („Поставки › Уреди“):**
+- No accounts. A sync code like `ТИГАР-ЛАМБА-7Q2K` (two random words + 4 chars, ≥ 60 bits). Show: status „Синхронизирано пред 2 мин“, the code + „Копирај“, a warning „Кој го има кодот, го гледа и менува твојот напредок“, a list of devices, „Нов код“, „Исклучи синхронизација“, a QR code that opens the app with the code (`#sync=…`), steps for adding to the phone home screen, and an input „Имаш код од друг уред?“ + „Поврзи“.
+- Syncs: progress per subject, chosen subjects, stages/priorities, own subjects and edits, pomodoro settings and focus minutes.
+- Merge per card (keep the card with the later last-review time) and per setting, NOT whole-subject last-write-wins as `syncSubject()` does today; otherwise studying offline on two devices loses progress. Works offline, merges on reconnect.
+- Worker storage: KV or D1, key = hash of the code. Size limit per user.
+
+**„Испрати на GitHub“** (after adding a subject, and „Испрати поправки“ from the editor):
+- Screen: success header („Сигнали и системи е додаден · 84 прашања · 3 дела · веќе можеш да учиш“), „Сподели го со сите студенти“, fields „Твое име или прекар (по желба)“, „Кој модел го користеше?“ (select), „Белешка (по желба)“, a box with what is sent and what is not („Не се испраќа твојот напредок, ниту изворните PDF-ови“), a required checkbox „Ги проверив повеќето одговори со материјалите и имам право да ги споделам“, a black button with the GitHub logo „Испрати на GitHub“, then a green confirmation with a link to the PR. Footer: no GitHub account needed.
+- The Worker holds a fine-grained GitHub token limited to this repo (contents + pull requests). It creates a branch, commits `subjects/<id>/` (or the edited question files) and opens a PR with name, model and note in the description. Limits: max size (~10 MB), rate limit per IP, re-run the validation on the server. The owner reviews every PR before merging.
+- Fallback without the Worker: download the .zip and open a prefilled GitHub issue.

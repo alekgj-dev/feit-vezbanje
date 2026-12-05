@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="mk">
+<head>
+<meta charset="utf-8">
+<title>Помодоро на компјутер</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0071e3}a:hover{color:#0058b0}
+</style>
+</helmet>
+<div style="width: 1040px; height: 680px; box-sizing: border-box; background: #f5f5f7; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; position: relative; overflow: hidden">
+  <div style="height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 32px; border-bottom: 1px solid #0000000f; background: #f5f5f7c7">
+    <span style="display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600"><i style="width: 9px; height: 9px; border-radius: 50%; background: #17A2B8"></i>Дистрибуирани системи</span>
+    <div style="flex: 1"></div>
+    <span style="display: flex; background: #7676801f; border-radius: 9px; padding: 2px; font-size: 13px; font-weight: 500">
+      <span style="background: #fff; border-radius: 7px; padding: 7px 14px">Учење</span><span style="padding: 7px 14px">Тест</span><span style="padding: 7px 14px">План</span><span style="padding: 7px 14px">Статистика</span><span style="padding: 7px 14px">Поставки</span>
+    </span>
+    <div style="flex: 1"></div>
+    <button type="button" aria-expanded="true" style="border: 0; background: #ff95001f; color: #c93400; font: 600 15px inherit; font-family: inherit; min-height: 36px; padding: 0 12px; border-radius: 99px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-variant-numeric: tabular-nums">
+      <svg viewBox="0 0 36 36" width="20" height="20" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="#ff95004d" stroke-width="5"/><circle cx="18" cy="18" r="15" fill="none" stroke="#c93400" stroke-width="5" stroke-linecap="round" stroke-dasharray="94.2" stroke-dashoffset="24" transform="rotate(-90 18 18)"/></svg>
+      18:42
+    </button>
+  </div>
+  <div style="padding: 28px 32px; display: flex; flex-direction: column; gap: 10px; opacity: .45">
+    <h1 style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -.02em">Учење</h1>
+    <p style="margin: 0; font-size: 15px; color: #6e6e73">23 за повторување денес · 41 нови</p>
+    <div style="background: #fff; border-radius: 22px; height: 380px; width: 560px; margin-top: 10px; padding: 28px; box-sizing: border-box">
+      <p style="margin: 0; font-size: 26px; font-weight: 700; line-height: 1.2">Што враќа socket.accept() и зошто серверот го користи новиот сокет?</p>
+    </div>
+  </div>
+  <div role="dialog" aria-label="Помодоро" style="position: absolute; top: 64px; right: 24px; width: 380px; background: #fff; border-radius: 22px; padding: 22px; box-shadow: 0 20px 50px -12px #00000040, 0 0 0 1px #0000000f; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <b style="font-size: 17px; flex: 1">Помодоро</b>
+      <span style="font-size: 13px; font-weight: 600; color: #c93400; background: #ff95001f; border-radius: 99px; padding: 3px 10px">Фокус · круг 2 од 4</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 18px">
+      <span style="font-size: 52px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums">18:42</span>
+      <div style="display: flex; gap: 8px">
+        <button type="button" aria-label="Пауза" style="width: 48px; height: 48px; border-radius: 50%; border: 0; background: #0071e3; display: grid; place-items: center; cursor: pointer"><svg viewBox="0 0 24 24" width="20" height="20" fill="#fff" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+        <button type="button" aria-label="Прескокни" style="width: 48px; height: 48px; border-radius: 50%; border: 0; background: #7676801f; display: grid; place-items: center; cursor: pointer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l9 7-9 7zM18 5v14"/></svg></button>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; border-top: 1px solid #0000000f">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+        <div style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid #0000000f; font-size: 15px">
+          <span style="flex: 1">{{r.label}}</span>
+          <button type="button" aria-label="Помалку" onClick="{{r.dec}}" style="width: 32px; height: 32px; border-radius: 8px; border: 0; background: #7676801f; font: 600 18px inherit; font-family: inherit; color: #1d1d1f; cursor: pointer">−</button>
+          <b style="width: 62px; text-align: center; font-variant-numeric: tabular-nums">{{r.text}}</b>
+          <button type="button" aria-label="Повеќе" onClick="{{r.inc}}" style="width: 32px; height: 32px; border-radius: 8px; border: 0; background: #7676801f; font: 600 18px inherit; font-family: inherit; color: #1d1d1f; cursor: pointer">+</button>
+        </div>
+      </sc-for>
+    </div>
+    <label style="display: flex; align-items: center; gap: 10px; font-size: 14px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #0071e3"> Звук и известување на крај</label>
+    <label style="display: flex; align-items: center; gap: 10px; font-size: 14px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #0071e3"> Пауза = скриј ги картичките</label>
+    <p style="margin: 0; font-size: 13px; color: #6e6e73">Денес: 3 круга · 75 мин фокус. Се брои во Статистика.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":680}}'>
+class Component extends DCLogic {
+  constructor(p){super(p);this.state={work:25,brk:5,lng:15,rounds:4}}
+  renderVals(){
+    const s=this.state;
+    const mk=(k,label,unit,step,min,max)=>({label,text:s[k]+unit,
+      dec:()=>this.setState({[k]:Math.max(min,s[k]-step)}),
+      inc:()=>this.setState({[k]:Math.min(max,s[k]+step)})});
+    return {rows:[
+      mk('work','Фокус',' мин',5,5,120),
+      mk('brk','Кратка пауза',' мин',1,1,30),
+      mk('lng','Долга пауза',' мин',5,5,60),
+      mk('rounds','Круга до долга пауза','',1,2,8)
+    ]};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="mk">
+<head>
+<meta charset="utf-8">
+<title>Каде си со секој предмет</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0071e3}a:hover{color:#0058b0}
+</style>
+</helmet>
+<div style="width: 390px; height: 920px; box-sizing: border-box; background: #f5f5f7; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; padding: 48px 16px 24px; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; flex-direction: column; gap: 6px; padding: 0 4px">
+    <p style="margin: 0; font-size: 13px; font-weight: 600; color: #6e6e73">ЧЕКОР 2 ОД 2</p>
+    <h1 style="margin: 0; font-size: 28px; line-height: 1.12; font-weight: 700; letter-spacing: -.02em">Каде си со секој предмет?</h1>
+    <p style="margin: 0; font-size: 14px; line-height: 1.4; color: #6e6e73">Од ова зависи колку време му дава „Учи сè за денес“.</p>
+  </div>
+  <sc-for list="{{subs}}" as="s" hint-placeholder-count="3">
+    <div style="background: #fff; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 1px 2px #0000000a">
+      <button type="button" onClick="{{s.open}}" style="border: 0; background: none; font: inherit; color: inherit; text-align: left; padding: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; min-height: 40px">
+        <i style="width: 10px; height: 10px; border-radius: 50%; background: {{s.color}}; flex: none"></i>
+        <span style="flex: 1; display: flex; flex-direction: column">
+          <b style="font-size: 16px">{{s.name}}</b>
+          <span style="font-size: 13px; color: #6e6e73">{{s.summary}}</span>
+        </span>
+        <span style="font-size: 12px; font-weight: 700; color: {{s.badgeInk}}; background: {{s.badgeBg}}; border-radius: 99px; padding: 4px 9px; white-space: nowrap">{{s.badge}}</span>
+      </button>
+      <sc-if value="{{s.isOpen}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 12px; border-top: 1px solid #0000000f; padding-top: 12px">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #7676801f; border-radius: 9px; padding: 2px">
+            <button type="button" onClick="{{s.toKol}}" style="border: 0; border-radius: 7px; min-height: 34px; font: 500 14px inherit; font-family: inherit; color: #1d1d1f; background: {{s.kolBg}}; cursor: pointer">Колоквиуми</button>
+            <button type="button" onClick="{{s.toSes}}" style="border: 0; border-radius: 7px; min-height: 34px; font: 500 14px inherit; font-family: inherit; color: #1d1d1f; background: {{s.sesBg}}; cursor: pointer">Испитна сесија</button>
+          </div>
+          <sc-if value="{{s.isKol}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+              <div style="display: flex; align-items: center; gap: 8px"><span style="flex: 1">1. колоквиум · 14 ное</span><span style="font-weight: 600; color: #248a3d">Положен</span></div>
+              <div style="display: flex; align-items: center; gap: 8px"><span style="flex: 1">2. колоквиум</span><input value="20.01.2027" aria-label="Датум на 2. колоквиум" style="width: 120px; font: 400 14px inherit; font-family: inherit; border: 1px solid #d2d2d7; border-radius: 8px; padding: 6px 8px; color: #1d1d1f"></div>
+              <span style="font-size: 13px; color: #6e6e73">Учиш само делови 4–7 (материјалот за 2. колоквиум).</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{s.isSes}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <span style="font-size: 13px; font-weight: 600; color: #6e6e73">Која шанса ти е оваа сесија?</span>
+              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+                <sc-for list="{{s.chances}}" as="c" hint-placeholder-count="3">
+                  <button type="button" onClick="{{c.pick}}" style="border: 0; border-radius: 10px; min-height: 44px; font: 600 13px inherit; font-family: inherit; background: {{c.bg}}; color: {{c.ink}}; cursor: pointer; line-height: 1.2">{{c.label}}</button>
+                </sc-for>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 14px"><span style="flex: 1">Јануарска сесија, испит на</span><input value="28.01.2027" aria-label="Датум на испитот" style="width: 120px; font: 400 14px inherit; font-family: inherit; border: 1px solid #d2d2d7; border-radius: 8px; padding: 6px 8px; color: #1d1d1f"></div>
+            </div>
+          </sc-if>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; font-weight: 600; color: #6e6e73">Колку ти е важен?</span>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #7676801f; border-radius: 9px; padding: 2px">
+              <sc-for list="{{s.imps}}" as="m" hint-placeholder-count="3">
+                <button type="button" onClick="{{m.pick}}" style="border: 0; border-radius: 7px; min-height: 34px; font: 500 14px inherit; font-family: inherit; color: #1d1d1f; background: {{m.bg}}; cursor: pointer">{{m.label}}</button>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </sc-for>
+  <div style="flex: 1"></div>
+  <a href="UciSe.dc.html" style="background: #0071e3; color: #fff; font-size: 17px; font-weight: 600; min-height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; text-decoration: none">Готово</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":920}}'>
+class Component extends DCLogic {
+  constructor(p){super(p);this.state={open:'mps',s:{
+    mps:{mode:'ses',ch:3,imp:2},ds:{mode:'kol',ch:1,imp:2},vis:{mode:'ses',ch:1,imp:1}}}}
+  set(id,patch){const s=this.state.s;this.setState({s:{...s,[id]:{...s[id],...patch}}})}
+  renderVals(){
+    const st=this.state,base=[
+      {id:'mps',name:'Микропроцесорски системи',color:'#A65BC8'},
+      {id:'ds',name:'Дистрибуирани системи',color:'#17A2B8'},
+      {id:'vis',name:'Веројатност и статистика',color:'#D4537E'}];
+    const on='#fff',off='transparent',IMP=['Ниска','Нормална','Висока'],CH=['1. шанса','2. шанса','Последна'];
+    return {subs:base.map(b=>{const x=st.s[b.id],ses=x.mode==='ses',last=ses&&x.ch===3;
+      const badge=last?'Последна шанса':ses&&x.ch===2?'Висок приоритет':x.imp===3?'Висок приоритет':x.imp===1?'Низок приоритет':'Нормален';
+      return {...b,
+        summary:ses?'Испит · '+CH[x.ch-1].toLowerCase()+' · за 54 дена':'2. колоквиум · за 46 дена',
+        badge,badgeInk:last?'#fff':badge==='Низок приоритет'?'#6e6e73':'#0058b0',badgeBg:last?'#d70015':badge==='Низок приоритет'?'#7676801f':'#0071e31f',
+        isOpen:st.open===b.id,open:()=>this.setState({open:st.open===b.id?null:b.id}),
+        isKol:!ses,isSes:ses,kolBg:ses?off:on,sesBg:ses?on:off,
+        toKol:()=>this.set(b.id,{mode:'kol'}),toSes:()=>this.set(b.id,{mode:'ses'}),
+        chances:CH.map((l,i)=>{const sel=x.ch===i+1,red=sel&&i===2;return {label:l,bg:red?'#d70015':sel?'#1d1d1f':'#7676801f',ink:sel?'#fff':'#1d1d1f',pick:()=>this.set(b.id,{ch:i+1})}}),
+        imps:IMP.map((l,i)=>({label:l,bg:x.imp===i+1?on:off,pick:()=>this.set(b.id,{imp:i+1})}))}})};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="mk">
+<head>
+<meta charset="utf-8">
+<title>Додај предмет</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0071e3}a:hover{color:#0058b0}
+</style>
+</helmet>
+<div style="width: 1040px; height: 780px; box-sizing: border-box; background: #f5f5f7; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; padding: 40px 48px; display: flex; flex-direction: column; gap: 22px">
+  <div style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: #6e6e73">
+    <span style="background: #0071e3; color: #fff; border-radius: 99px; padding: 4px 12px">1 Основно</span>
+    <span>—</span><span style="background: #7676801f; border-radius: 99px; padding: 4px 12px">2 Прашања</span>
+    <span>—</span><span style="background: #7676801f; border-radius: 99px; padding: 4px 12px">3 Провери</span>
+    <span>—</span><span style="background: #7676801f; border-radius: 99px; padding: 4px 12px">4 Испрати (по желба)</span>
+  </div>
+  <div>
+    <h1 style="margin: 0 0 6px; font-size: 32px; font-weight: 700; letter-spacing: -.02em">Нов предмет</h1>
+    <p style="margin: 0; font-size: 15px; color: #6e6e73">Предметот се чува кај тебе веднаш. Испраќањето за сите е последниот, незадолжителен чекор.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px">
+    <div style="background: #fff; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 1px 2px #0000000a">
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #6e6e73">Име на предметот
+        <input value="Сигнали и системи" style="font: 400 16px inherit; font-family: inherit; color: #1d1d1f; border: 1px solid #d2d2d7; border-radius: 10px; padding: 10px 12px; min-height: 44px">
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #6e6e73">Вид на испит
+        <select style="font: 400 16px inherit; font-family: inherit; color: #1d1d1f; border: 1px solid #d2d2d7; border-radius: 10px; padding: 10px 12px; min-height: 44px; background: #fff"><option>Испит</option><option>Колоквиум</option></select>
+      </label>
+      <div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #6e6e73">Боја
+        <div style="display: flex; gap: 10px">
+          <sc-for list="{{colors}}" as="c" hint-placeholder-count="6">
+            <button type="button" aria-label="Боја" onClick="{{c.pick}}" style="width: 32px; height: 32px; border-radius: 50%; border: {{c.ring}}; background: {{c.hex}}; cursor: pointer; padding: 0"></button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #6e6e73">Делови (поглавја)
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <span style="background: #0071e31f; color: #0058b0; border-radius: 99px; padding: 6px 12px; font-size: 14px">Сигнали</span>
+          <span style="background: #0071e31f; color: #0058b0; border-radius: 99px; padding: 6px 12px; font-size: 14px">Фуриеова трансформација</span>
+          <span style="background: #0071e31f; color: #0058b0; border-radius: 99px; padding: 6px 12px; font-size: 14px">Z-трансформација</span>
+          <button type="button" style="border: 1px dashed #b8b8bf; background: none; color: #0071e3; border-radius: 99px; padding: 6px 12px; font: 500 14px inherit; font-family: inherit; cursor: pointer">+ дел</button>
+        </div>
+      </div>
+      <label style="display: flex; align-items: center; gap: 10px; font-size: 15px"><input type="checkbox" checked style="width: 20px; height: 20px; accent-color: #0071e3"> Има формули (математика)</label>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <p style="margin: 0; font-size: 17px; font-weight: 600">Како ќе ги направиш прашањата?</p>
+      <sc-for list="{{ways}}" as="w" hint-placeholder-count="2">
+        <button type="button" onClick="{{w.pick}}" style="text-align: left; font: inherit; color: inherit; background: #fff; border: {{w.ring}}; border-radius: 20px; padding: 20px; display: flex; gap: 14px; cursor: pointer">
+          <span style="width: 44px; height: 44px; border-radius: 12px; background: #0071e31a; color: #0071e3; display: grid; place-items: center; flex: none; font-size: 15px; font-weight: 700">{{w.tag}}</span>
+          <span style="display: flex; flex-direction: column; gap: 4px">
+            <b style="font-size: 17px">{{w.title}}</b>
+            <span style="font-size: 14px; line-height: 1.45; color: #6e6e73">{{w.text}}</span>
+          </span>
+        </button>
+      </sc-for>
+      <div style="flex: 1"></div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px">
+        <a href="Main.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 12px; background: #7676801f; color: #1d1d1f; text-decoration: none; font-weight: 500">Откажи</a>
+        <a href="AiGuide.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; padding: 0 20px; border-radius: 12px; background: #0071e3; color: #fff; text-decoration: none; font-weight: 600">Понатаму</a>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":780}}'>
+class Component extends DCLogic {
+  constructor(p){super(p);this.state={way:'ai',col:'#378ADD'}}
+  renderVals(){
+    const st=this.state;
+    const ways=[
+      {id:'manual',tag:'Аа',title:'Рачно',text:'Пишуваш прашање по прашање во уредувачот: прашање, одговор, клучни точки, формули. Добро за мал предмет или за неколку прашања.'},
+      {id:'ai',tag:'AI',title:'Со AI (препорачано)',text:'Ги ставаш сите материјали во една папка, му го даваш нашиот промпт на Claude или Gemini, и го увезуваш готовиот резултат. Апликацијата ти кажува чекор по чекор.'}
+    ];
+    return {
+      ways:ways.map(w=>({...w,ring:st.way===w.id?'2px solid #0071e3':'2px solid transparent',pick:()=>this.setState({way:w.id})})),
+      colors:['#378ADD','#D4537E','#7F77DD','#17A2B8','#A65BC8','#5E5CE6'].map(h=>({hex:h,ring:st.col===h?'3px solid #1d1d1f':'3px solid transparent',pick:()=>this.setState({col:h})}))
+    };
+  }
+}
+</script>
+</body>
+</html>

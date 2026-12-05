@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="mk">
+<head>
+<meta charset="utf-8">
+<title>Водич за AI</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0071e3}a:hover{color:#0058b0}
+</style>
+</helmet>
+<div style="width: 1040px; height: 1180px; box-sizing: border-box; background: #f5f5f7; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; padding: 40px 48px; display: flex; flex-direction: column; gap: 18px">
+  <div style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: #6e6e73">
+    <span style="background: #7676801f; border-radius: 99px; padding: 4px 12px">1 Основно</span>
+    <span>—</span><span style="background: #0071e3; color: #fff; border-radius: 99px; padding: 4px 12px">2 Прашања: со AI</span>
+    <span>—</span><span style="background: #7676801f; border-radius: 99px; padding: 4px 12px">3 Провери</span>
+    <span>—</span><span style="background: #7676801f; border-radius: 99px; padding: 4px 12px">4 Испрати (по желба)</span>
+  </div>
+  <h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -.02em">Направи ги прашањата со AI</h1>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px">
+    <div style="background: #fff; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
+      <p style="margin: 0; font-size: 13px; font-weight: 700; color: #0071e3">ЧЕКОР 1</p>
+      <h2 style="margin: 0; font-size: 19px">Сите материјали во една папка</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 1.45; color: #6e6e73">Симни сè од курсот и стави го во една папка. Поддпапките се во ред. PDF, слајдови и слики од хартија работат.</p>
+      <pre style="margin: 0; background: #f5f5f7; border-radius: 12px; padding: 12px 14px; font: 13px/1.55 ui-monospace, Consolas, monospace">Сигнали-и-системи/
+├─ predavanja/      01.pdf … 12.pdf
+├─ zbirka.pdf
+├─ AV/  LV/
+└─ ispiti/          jan-2025.pdf, kol1-2026.jpg</pre>
+      <p style="margin: 0; font-size: 13px; color: #6e6e73">Повеќе минати испити = подобри задачи од типот „По шема“.</p>
+    </div>
+    <div style="background: #fff; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
+      <p style="margin: 0; font-size: 13px; font-weight: 700; color: #0071e3">ЧЕКОР 2</p>
+      <h2 style="margin: 0; font-size: 19px">Отвори AI што чита датотеки</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 1.45; color: #6e6e73">Треба асистент што може да ја чита папката и да пушта код, на пр. Claude Code или Gemini CLI. Отвори го во таа папка.</p>
+      <div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+        <div style="display: flex; justify-content: space-between; padding: 8px 12px; background: #f5f5f7; border-radius: 10px"><span>Математички предмет</span><b>Gemini Neon · high</b></div>
+        <div style="display: flex; justify-content: space-between; padding: 8px 12px; background: #f5f5f7; border-radius: 10px"><span>Програмирање / друго</span><b>Claude Opus 5.5 · high</b></div>
+      </div>
+      <a href="#" style="font-size: 14px; font-weight: 500">Студентски попуст и зошто овие модели</a>
+    </div>
+  </div>
+  <div style="background: #fff; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="flex: 1">
+        <p style="margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #0071e3">ЧЕКОР 3</p>
+        <h2 style="margin: 0; font-size: 19px">Залепи го промптот и одговори на 4-те прашања</h2>
+      </div>
+      <button type="button" onClick="{{copy}}" style="border: 0; background: #0071e3; color: #fff; font: 600 15px inherit; font-family: inherit; min-height: 44px; padding: 0 18px; border-radius: 12px; cursor: pointer">{{copyLabel}}</button>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px">
+      <span style="background: #34c7591a; color: #248a3d; border-radius: 99px; padding: 4px 10px; font-weight: 600">Име и id: signali-i-sistemi</span>
+      <span style="background: #34c7591a; color: #248a3d; border-radius: 99px; padding: 4px 10px; font-weight: 600">3 дела</span>
+      <span style="background: #34c7591a; color: #248a3d; border-radius: 99px; padding: 4px 10px; font-weight: 600">К1: делови 1–2 · К2: дел 3</span>
+      <span style="background: #34c7591a; color: #248a3d; border-radius: 99px; padding: 4px 10px; font-weight: 600">Формат на апликацијата v1</span>
+      <span style="background: #34c7591a; color: #248a3d; border-radius: 99px; padding: 4px 10px; font-weight: 600">Проверка без build.mjs</span>
+    </div>
+    <pre style="margin: 0; background: #1c1c1e; color: #e5e5ea; border-radius: 12px; padding: 14px 16px; font: 12.5px/1.55 ui-monospace, Consolas, monospace; white-space: pre-wrap; height: 150px; overflow: hidden">You are my study coordinator for a university subject. All course materials are in
+this folder. Plan and execute Stage 1 (indexing), Stage 2 (exam solving) …
+
+SUBJECT (filled in by the Vezbanje app, do not change)
+  id: signali-i-sistemi · name: Сигнали и системи · exam: колоквиум · math: true
+  sections: 0 Сигнали · 1 Фуриеова трансформација · 2 Z-трансформација
+  kolokvium 1 = sections 0,1 · kolokvium 2 = section 2
+
+STAGE 3 — EXPORT FOR THE APP (format v1, spec below) → _Vezbanje/signali-i-sistemi.zip</pre>
+    <p style="margin: 0; font-size: 13px; color: #6e6e73">Ова не е PROMPT.md од репото: тука е цел во еден дел, со твоите податоци, форматот и проверката, и завршува со .zip. Трае од 30 мин до неколку часа.</p>
+  </div>
+  <div style="background: #fff; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+    <p style="margin: 0; font-size: 13px; font-weight: 700; color: #0071e3">ЧЕКОР 4</p>
+    <h2 style="margin: 0; font-size: 19px">Увези го резултатот</h2>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+      <button type="button" style="border: 2px dashed #b8b8bf; background: #fafafc; border-radius: 16px; min-height: 120px; font: inherit; color: #1d1d1f; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#0071e3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>
+        <b style="font-size: 15px">Пушти .zip или папка овде</b>
+        <span style="font-size: 13px; color: #6e6e73">subject.json + questions/ + img/</span>
+      </button>
+      <div style="background: #34c7591a; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+        <b style="color: #248a3d; font-size: 15px">signali-i-sistemi.zip е во ред</b>
+        <span>84 прашања во 3 дела · 12 слики</span>
+        <span>2 предупредувања: прашање 17 нема одговор, прашање 40 има неточна формула</span>
+        <span style="display: flex; gap: 14px; flex-wrap: wrap"><a href="Editor.dc.html" style="font-weight: 600">Поправи ги во уредувачот</a><a href="#" style="font-weight: 600">Копирај ги грешките за AI</a></span>
+      </div>
+    </div>
+  </div>
+  <div style="display: flex; justify-content: flex-end; gap: 10px">
+    <a href="AddSubject.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 12px; background: #7676801f; color: #1d1d1f; text-decoration: none; font-weight: 500">Назад</a>
+    <a href="Submit.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; padding: 0 20px; border-radius: 12px; background: #0071e3; color: #fff; text-decoration: none; font-weight: 600">Додај го предметот</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(p){super(p);this.state={copied:false}}
+  renderVals(){
+    return {copyLabel:this.state.copied?'Копирано':'Копирај промпт',copy:()=>this.setState({copied:true})};
+  }
+}
+</script>
+</body>
+</html>
