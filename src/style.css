@@ -386,7 +386,7 @@ textarea.code{min-height:240px}
 .cmnum{display:flex;gap:16px;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}.cmnum b{color:var(--ink);min-width:38px}
 .cmord,.cmcut{margin:0;font-size:14px}.cmcut{color:var(--oranget)}
 .cmbud .obs button{flex:none;padding:0 12px}
-#onbb{margin:10px 0 0}body:not(.home) #onbb{display:none}@media(min-width:600px){#ttl{display:inline-block;margin-right:14px;vertical-align:middle}#onbb{margin:0;vertical-align:middle}}
+#onbb{margin:10px 0 0}body:not(.home) #onbb{display:none}@media(min-width:600px){#ttl{display:inline-block;margin-right:14px;vertical-align:middle}#onbb{margin:0;float:right;margin-top:10px}}
 .cmcus{display:inline-flex;align-items:center;gap:8px;margin-top:4px}.cmcus b{min-width:70px;text-align:center}
 .cmtog{align-self:flex-start;border:0;background:none;color:var(--blue);font:500 15px var(--font);padding:4px 0;cursor:pointer}
 /* ---------- app-styled select (select.js) ---------- */
@@ -437,3 +437,12 @@ textarea.code{min-height:240px}
 @media (max-width:860px){#dlg.wide{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
   .ks{flex-direction:column;align-items:stretch}.ksl{width:100%;flex-direction:row;overflow-x:auto;gap:6px;scrollbar-width:none}.ksr{flex:none;min-width:190px}
   .ksd{padding:16px;width:100%;box-sizing:border-box}.kcols{flex-direction:column;align-items:stretch}.kcols>div+div{flex:none;width:100%}.knode small{font-size:11px}.knode .kl{display:none}.knode .ks1{display:inline}}
+
+/* time chooser + press feedback on every button */
+.cmcus{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.cmstep{display:inline-flex;align-items:center;gap:8px;background:var(--fill);border-radius:12px;padding:4px}
+.cmstep .pst{background:var(--card)}.cmstep b{min-width:92px;text-align:center;font-size:15px}.cmstep.off b{color:var(--mute)}
+.cmall.on{background:var(--blue);color:#fff}
+.b,.pst,.kimp,.ksr,.kday,.cmtog,.csel,.klink,.ppre button,.kcalh button{transition:transform .15s,opacity .15s,background-color .2s,filter .15s}
+.b:active,.pst:active,.kimp:active,.ksr:active,.kday:active:not(:disabled),.cmtog:active,.csel:active,.ppre button:active,.kcalh button:active{transform:scale(.96)}
+.knode span{transition:transform .15s,background-color .2s,box-shadow .2s}.knode:active span{transform:scale(.9)}
+.obs.seg button[aria-pressed=true]{background:none;box-shadow:none}.obs.seg button{position:relative}
