@@ -190,13 +190,13 @@ function forecast(){const fr=front(),ex=daysTo(S.set.exam),H=ex!==null&&ex>=0?ex
 
 /* ---------- saving: account (db) when available, browser otherwise ---------- */
 let saving=false,pending=false,deb=0;
-function save(){S.u=Date.now();try{localStorage.setItem(SUB.id+'-state',JSON.stringify(S))}catch(e){}
+function save(){S.u=Date.now();try{localStorage.setItem(SUB.id+'-state',JSON.stringify(S))}catch(e){}syDirty();
   if(dbDoc){pending=true;clearTimeout(deb);deb=setTimeout(flush,700)}paintStatus();paintBox()}
 async function flush(){if(saving||!pending||!dbDoc)return;saving=true;pending=false;
   try{await dbDoc.set(JSON.parse(JSON.stringify(S)))}catch(e){if(e&&e.code==='unavailable'){pending=true;saving=false;setTimeout(flush,1500+Math.random()*1500);return}dbDoc=null;where='local';paintStatus()}
   saving=false;if(pending)flush()}
 function saveTest(){try{T?localStorage.setItem(SUB.id+'-test',JSON.stringify(T)):localStorage.removeItem(SUB.id+'-test')}catch(e){}}
-function paintStatus(){$('#status').textContent=view==='edit'?'Се чува автоматски':where==='db'?'Зачувано на сметката':'Зачувано во прелистувачот';paintHead()}
+function paintStatus(){$('#status').textContent=view==='edit'&&!syOn()?'Се чува автоматски':syOn()?syLine():where==='db'?'Зачувано на сметката':'Зачувано во прелистувачот';paintHead()}
 function paintHead(){if(!D)return;const seen=D.questions.filter(q=>S.cards[q.n]&&S.cards[q.n].s!=='new').length,learned=D.questions.filter(q=>S.cards[q.n]&&S.cards[q.n].s==='review').length;let t='Учење',u='';
   if(view==='learn'&&(!S.set.planned||L.plan)){t='Твој план';u='Датум и обем, па почнуваме.'}
   else if(view==='learn'&&CM){t='Учи сè за денес';u='Готови '+cmDone()+' од '+CM.total}
@@ -475,12 +475,13 @@ function renderSet(){const el=$('#v-set'),s=S.set,tp=testPlan(),thm=getT()||'',d
   '<div class="sgh">Предмети</div><div class="sgrp">'+srow('Предмети и приоритети','Кои предмети ги имаш, колоквиуми или сесија, колку ти е важен секој.','<button class="b sm" data-act="onb">Промени</button>')+
     srow('Боја на '+esc(SUB.name),'Точката на предметот. Без црвена, портокалова, жолта и зелена: тие се за нивоата на знаење.',swatchesHTML(SUB.color,'data-scol'),' full')+
     srow('Нов предмет','Рачно, или со AI од твоите материјали (предавања, збирка, испити).','<button class="b sm" data-wiz>Додај предмет</button>')+
+    (SUB.own?srow('Сподели го со сите студенти','Испрати го предметот на GitHub за да го добијат и другите. Сопственикот го прегледува пред да се појави.','<button class="b sm" data-ghown>Сподели</button>'):'')+
     (SUB.own?srow('Избриши го '+esc(SUB.name),'Предметот го додаде ти, па е само во овој прелистувач. Напредокот останува.','<button class="b sm warn" data-owndel>Избриши</button>'):'')+'</div>'+
   '<div class="sgh">Изглед</div><div class="sgrp">'+
     srow('Тема','',segHTML('sth',[['','Систем'],['light','Светла'],['dark','Темна']],thm,'Тема'))+
     srow('Панел со напредок','Прстен, најслаби '+X.its+' и мрежата со '+X.its+', покрај учењето.',segHTML('sside',[[1,'Прикажи'],[0,'Скриј']],s.side===false?0:1,'Панел со напредок'))+
     srow('Панел на телефон','На екран потесен од 860px: повлечи со прст од десно кон лево за да се појави, или нека стои најдолу под картичката.',segHTML('sdrw',[['swipe','Повлечи од десно'],['bottom','Најдолу']],s.sideMode==='bottom'?'bottom':'swipe','Панел на телефон'))+'</div>'+
-  (()=>{const p=window.PWA?PWA.row():{t:''};return'<div class="sgh">Апликација</div><div class="sgrp">'+srow('Апликација на телефон',{id:'pwan',t:p.t},'<span id="pwab">'+(p.b||'')+'</span>')+'</div>'})()+
+  (()=>{const p=window.PWA?PWA.row():{t:''};return'<div class="sgh">Уреди</div><div class="sgrp">'+syRow()+srow('Апликација на телефон',{id:'pwan',t:p.t},'<span id="pwab">'+(p.b||'')+'</span>')+'</div>'})()+
   '<div class="sgh">Податоци</div><div class="sgrp">'+
     srow(where==='db'?'Зачувано на сметката':'Зачувано во прелистувачот',where==='db'?'Напредокот се синхронизира меѓу уредите.':'Направи резервна копија ако менуваш уред или прелистувач.','<button class="b sm" data-act="export">Копирај резервна копија</button><button class="b sm" data-act="import">Внеси</button>',' full')+
     srow('Избриши го целиот напредок','Не може да се врати. Притисни двапати за потврда.','<button class="b sm warn" data-act="reset">Избриши</button>')+'</div><div id="io"></div>'}
@@ -673,7 +674,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(a==='export'){const s=JSON.stringify({...S,sub:SUB.id});let ok=true;try{await navigator.clipboard.writeText(s)}catch(x){ok=false}$('#io').innerHTML='<p class="note">'+(ok?'Копирано. Зачувај го текстот некаде (пр. во белешка).':'Копирај го текстот подолу.')+'</p><textarea readonly>'+esc(s)+'</textarea>';return}
   if(a==='import'){$('#io').innerHTML='<p class="note">Залепи резервна копија и потврди.</p><textarea id="imp"></textarea><div class="btns"><button class="b pri" data-act="doimport">Внеси</button></div>';return}
   if(a==='doimport'){try{const o=JSON.parse($('#imp').value);if(!o||o.v!==1||!o.cards)throw 0;if((o.sub||'dv')!==SUB.id){$('#io').insertAdjacentHTML('beforeend','<p class="note" style="color:var(--redt)">Оваа копија е од друг предмет ('+esc((SUBS.find(x=>x.id===(o.sub||'dv'))||{}).name||o.sub)+'). Прво смени го предметот горе.</p>');return}delete o.sub;S=Object.assign(blank(),o);S.set=Object.assign(blank().set,o.set);norm();save();L={q:[],cur:null,shown:false,write:false};renderSet()}catch(x){$('#io').insertAdjacentHTML('beforeend','<p class="note" style="color:var(--redt)">Ова не е валидна резервна копија.</p>')}return}
-  if(a==='reset'){if(Date.now()-resetArm>4000){resetArm=Date.now();t.textContent='Притисни повторно за потврда';return}S=blank();save();L={q:[],cur:null,shown:false,write:false};renderSet();return}
+  if(a==='reset'){if(Date.now()-resetArm>4000){resetArm=Date.now();t.textContent='Притисни повторно за потврда';return}S=blank();S.rs=Date.now();save();L={q:[],cur:null,shown:false,write:false};renderSet();return}
 });
 document.addEventListener('change',e=>{const t=e.target;
   if(t.closest('#lkeys'))markSug('lkeys','#v-learn .grades');
@@ -715,7 +716,7 @@ async function start(hot){await loadOwn();
   setSubject(SUBS.find(s=>s.id===(hot.sub||LS.get('study-subject')))||SUBS[0]);loadState(hot);
   applyDrawer();paintBox();paintStatus();show(T&&T.phase!=='done'?'test':'home');if(LS.get(MYKEY)===null&&!(T&&T.phase!=='done'))openOnb();
   window.claude?.hot?.snapshot?.(()=>({sub:SUB.id,S,T}));
-  connect()}
+  connect();syInit()}
 /* account storage: one document per subject; Дигитални валути keeps its old name */
 const docOf=id=>DB.db.doc('data/users/'+DB.id+'/'+(id==='dv'?'progress':'progress-'+id));
 async function connect(){try{const cl=window.claude;if(!cl||!cl.use)return;const u=await cl.use('user'),db=await cl.use('db');if(!u||!db)return;const id=await u.id();if(!id)return;DB={db,id};await syncSubject();

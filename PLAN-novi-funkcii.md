@@ -94,7 +94,7 @@ The approved mockups are in `docs/mockup/`, one file per screen, prefixed with t
 - `manifest.webmanifest` + icons + a service worker that caches `Vezbanje.html` and `vendor/` for offline use. Works on GitHub Pages. The downloaded single file keeps working without it.
 - The layout already works on phones; just check the new screens at 375px.
 
-## Phase 6: Sync and „Испрати на GitHub“ (Cloudflare Worker)
+## Phase 6: Sync and „Испрати на GitHub“ (Cloudflare Worker) (ГОТОВО, види „Статус“)
 
 One Worker in `worker/`, deployed by the owner on their own free Cloudflare account (the owner creates the account and the GitHub token, not the AI).
 
@@ -119,7 +119,7 @@ One Worker in `worker/`, deployed by the owner on their own free Cloudflare acco
 | 3. Уредување | **готово** (branch `faza-3`, Claude) |
 | 4. Свои предмети (рачно и со AI) | **готово** (branch `faza-4`, Claude) |
 | 5. Апликација за телефон | **готово** (branch `faza-5`, Claude) |
-| 6. Синхронизација и „Испрати на GitHub“ | не е почната |
+| 6. Синхронизација и „Испрати на GitHub“ | **готово** (branch `faza-6`, Claude). Останува: сопственикот да го постави Worker-от (`worker/README.md`) |
 
 ## Што останува (по ред)
 
@@ -130,6 +130,15 @@ One Worker in `worker/`, deployed by the owner on their own free Cloudflare acco
 3. **Фаза 4: Свои предмети (рачно и со AI).** „+ Додај предмет“ на првото отворање и во „Предмети и приоритети“ (уште го нема), волшебник во 4 чекори, 16 бои + „Своја боја“ (бојата да може да се смени и за постоечките предмети во Поставки), промпт во апликацијата, увоз на .zip во IndexedDB, `src/validate.js` заеднички за `build.mjs` и увозот. Мокапи: AddSubject, AiGuide.
 4. **Фаза 5: Апликација за телефон.** `manifest.webmanifest`, икони (веќе ја има `src/icon.png`) и service worker за работа без интернет. Да се проверат новите екрани на 375px.
 5. **Фаза 6: Синхронизација и „Испрати на GitHub“.** Cloudflare Worker во `worker/`: код за синхронизација (спојување по картичка, не цел предмет) и PR преку GitHub токен. **Сопственикот** го прави Cloudflare профилот и fine-grained токенот, не AI. Треба да се синхронизираат и: `study-subjects`, `study-budget`, `study-budh`, `S.set.stage`, `study-pomo` (`set` и `days`).
+
+Phase 6 is done (branch `faza-6`). What was built:
+- `worker/` (Cloudflare Worker + D1): `src/index.js`, `wrangler.toml`, `schema.sql`, `README.md` with the owner's steps (Cloudflare account, D1, fine-grained token, deploy, `worker/url.txt`). `build.mjs` reads the address from `worker/url.txt` (or `VEZBANJE_WORKER`) into `app-config`; empty = sync hidden, „Испрати“ falls back to download + prefilled issue.
+- Storage is D1, not KV: KV's free plan allows only 1,000 writes a day for everyone. One row per part (`it:<item>`, `sj:<subject>`, `pd`, `dv`), written only when it changed. The device sends only parts whose hash differs from what the server had and gets back only parts that differ from what it has.
+- `src/merge.js` (UMD, in the app and the Worker): commutative/associative/idempotent merge (tested on 3,000 random documents). Cards: the later last review (`c.t`) wins. Settings, chosen subjects, order, hidden, colors, Pomodoro settings, edits (per question and per picture) and own subjects (record + each picture) are items with a time stamp: an item that differs from its value at the last sync changed „now“; the later stamp wins; removed edits/own subjects are sent as `null`. Logs per day: max per field; tests and `tdone`: union; Pomodoro days: max, last 120 days. „Избриши го целиот напредок“ sets `S.rs`, which drops older cards/logs on every device.
+- `src/sync.js`: code `ЗБОР-ЗБОР-XXXX-XXXX` (2 words from `src/sync-words.json` + 8 chars = 56 random bits) → PBKDF2-SHA256 200k rounds → key; the code never leaves the device. Typing in Latin works (`gradina srebro …`). Sync after each save (8 s), every 3 min, on focus/online and when the tab hides. A wrong code keeps the old one. If the server lost data it is sent again. `#sync=<code>` (QR, vendored `vendor/qrcode`, MIT) connects a new device right away.
+- Поставки → „Уреди“ → „Синхронизација меѓу уреди“ opens the dialog from the mockup (status, code + Копирај, warning, devices, Нов код, Исклучи, QR + steps, „Имаш код од друг уред?“). The header shows the sync status.
+- `src/share.js`: `window.GH.shareSubject(rec)` (wizard step 4 and Поставки → „Сподели го со сите студенти“ for own subjects, editor changes included) and `GH.sendEdits(pack)` (editor pill; for an own subject it shares the whole subject). Dialog per mockup: name, model, note, what is sent, required checkbox, black „Испрати на GitHub“, link to the PR. The Worker re-runs `validateSubject` (fixes: on the whole subject from the repo), keeps each question file's formatting, and opens the PR with name/model/note.
+- Not synced: theme and panel layout (per device). Resetting a single card on one device does not reset it on the others (the other device's copy comes back).
 
 Phase 5 is done (branch `faza-5`). What was built:
 - `manifest.webmanifest`, `icons/` (192, 512, maskable 512, apple-touch 180; redrawn from `src/icon.png` at full size) and `sw.js` at the repo root, so GitHub Pages serves them next to `Vezbanje.html`.

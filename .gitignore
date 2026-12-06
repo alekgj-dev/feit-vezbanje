@@ -4,3 +4,4 @@ Thumbs.db
 *.tmp
 *.log
 _Prep/
+.wrangler/

@@ -77,7 +77,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){e.preventDefa
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(P.run&&left()<=0)finish();paint()}});
 window.addEventListener('storage',e=>{if(e.key===KEY){P=load();if(P.run)loop();paint()}});
 /* for Статистика: minutes of focus today and in total */
-window.POMO={statHTML(){const all=Object.values(P.days).reduce((a,d)=>a+d.min,0);if(all<1)return'';
+window.POMO={data:()=>({set:P.set,days:P.days}),
+  /* sync (Phase 6): settings and focus days from another device; a running timer is left alone */
+  put(set,days){if(set&&typeof set==='object')P.set=Object.assign({},DEF,set);if(days&&typeof days==='object')P.days=days;save();paint()},
+  statHTML(){const all=Object.values(P.days).reduce((a,d)=>a+d.min,0);if(all<1)return'';
   return'<div class="stat"><div class="big">'+Math.round(today().min)+' мин</div>фокус денес · вкупно '+(all>=60?Math.floor(all/60)+' ч '+Math.round(all%60)+' мин':Math.round(all)+' мин')+'</div>'}};
 if(P.run&&left()<=0)finish();
 if(P.run)loop();paint();

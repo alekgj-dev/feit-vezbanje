@@ -107,7 +107,7 @@ function edPack(id){const o=edGet(id),all=qAll(id),strip=q=>{const r={...q};dele
   const changed=all.filter(q=>!q._new&&o[q.n]&&edChanged(o[q.n])&&!o[q.n].del).map(strip),nw=all.filter(q=>q._new).map(strip),del=Object.keys(o).filter(k=>o[k]&&o[k].del).map(Number);
   const used=JSON.stringify([...changed,...nw]),img={};for(const k in o.img)if(used.includes(k))img[k]=o.img[k];
   return{fmt:1,subject:id,changed,new:nw,deleted:del,img}}
-/* Phase 6 replaces this with „Испрати на GitHub“ */
+/* „Испрати поправки“: GH (share.js) opens a pull request through the Worker, or downloads + a prefilled issue */
 function edSend(){commitAll();const p=edPack(SUB.id);if(window.GH&&GH.sendEdits)return GH.sendEdits(p);dlFile(SUB.id+'-popravki.json',JSON.stringify(p,null,1));edToast('Поправките се симнати како '+SUB.id+'-popravki.json.')}
 
 /* ---------- events ---------- */
