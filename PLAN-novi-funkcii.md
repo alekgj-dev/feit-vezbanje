@@ -116,7 +116,7 @@ One Worker in `worker/`, deployed by the owner on their own free Cloudflare acco
 | 1. Избор на предмети, приоритети, „Учи сè за денес“ | **готово** (branch `faza-1`, Claude). Останува: `"kol"` во subject.json на 4-те предмети |
 | 2. Помодоро | **готово** (branch `pomodoro`, Claude) |
 | Поправки по 1 и 2, нов „Каде си“ | **готово** (на `main`, Claude) |
-| 3. Уредување | не е почната |
+| 3. Уредување | **готово** (branch `faza-3`, Claude) |
 | 4. Свои предмети (рачно и со AI) | не е почната |
 | 5. Апликација за телефон | не е почната |
 | 6. Синхронизација и „Испрати на GitHub“ | не е почната |
@@ -130,6 +130,14 @@ One Worker in `worker/`, deployed by the owner on their own free Cloudflare acco
 3. **Фаза 4: Свои предмети (рачно и со AI).** „+ Додај предмет“ на првото отворање и во „Предмети и приоритети“ (уште го нема), волшебник во 4 чекори, 16 бои + „Своја боја“ (бојата да може да се смени и за постоечките предмети во Поставки), промпт во апликацијата, увоз на .zip во IndexedDB, `src/validate.js` заеднички за `build.mjs` и увозот. Мокапи: AddSubject, AiGuide.
 4. **Фаза 5: Апликација за телефон.** `manifest.webmanifest`, икони (веќе ја има `src/icon.png`) и service worker за работа без интернет. Да се проверат новите екрани на 375px.
 5. **Фаза 6: Синхронизација и „Испрати на GitHub“.** Cloudflare Worker во `worker/`: код за синхронизација (спојување по картичка, не цел предмет) и PR преку GitHub токен. **Сопственикот** го прави Cloudflare профилот и fine-grained токенот, не AI. Треба да се синхронизираат и: `study-subjects`, `study-budget`, `study-budh`, `S.set.stage`, `study-pomo` (`set` и `days`).
+
+Phase 3 is done (branch `faza-3`). What was built:
+- Code in `src/edit.js`, inserted by `build.mjs` after `stage.js` (same block scope). Styles: „Уредување“ block in `src/style.css`. Tab `data-v="edit"`, section `#v-edit`.
+- `qAllOf(id)` = built-in questions + overlay (deleted ones kept with `_del`, new ones `_new`); `qOf(id)` drops deleted. `Q` keeps deleted questions so old tests and progress still resolve; `D` (learning, tests, plan) does not.
+- Overlay `localStorage['<id>-edits']` = `{ "<n>": {changed fields, _o: hash of the original, del?}, new: [...], img: {name: dataURL} }`. A field set back to the original is removed; `null` = field removed (e.g. no title). `_o` ≠ hash of the current built-in question → „Оригиналот е сменет“ + compare dialog („Поправката уште важи“ updates `_o`).
+- New questions get `n` = max(built-in n) + 1000, then +1. Pictures are shrunk to webp (max 1400px) and stored in `img`.
+- Text is edited per paragraph (blank line = new paragraph, ``` fences stay whole). Inline markdown now also has `*italic*` (it was showing raw stars in ~350 places in МПС/ДС).
+- „Испрати поправки“ calls `edSend()` → `edPack(id)` (changed questions in full, new ones, deleted numbers, used pictures). Until Phase 6 it downloads `<id>-popravki.json`; Phase 6 hooks in through `window.GH.sendEdits(pack)`.
 
 Правила што важат за сè ново (научено од поправките):
 - Без природни контроли на прелистувачот: без `<input type="date">` (се користи календарот на апликацијата), без изглед на `<select>` (`src/select.js` го заменува), без бело/црно „избрано“ (избраното е полно сино `var(--blue)` или подигнато сиво како табовите).

@@ -20,7 +20,9 @@ const KIND={new:'Нови',learning:'Во учење',weak:'Слаби',ok:'До
 /* ---------- subjects: every subject is data only; progress lives under its own keys (<id>-state, <id>-test) ---------- */
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 const jsonOf=id=>{const e=document.getElementById(id);return e?JSON.parse(e.textContent):null};
-const SUBS=jsonOf('app-subjects')||[],QC={},qOf=id=>QC[id]||(QC[id]=jsonOf('q-'+id)||[]);
+/* questions = built-in + the student's edits (edit.js); qAllOf keeps deleted ones (_del) so old progress and tests still find them */
+const SUBS=jsonOf('app-subjects')||[],QC={},QAC={},qAllOf=id=>QAC[id]||(QAC[id]=qAll(id)),qOf=id=>QC[id]||(QC[id]=qAllOf(id).filter(q=>!q._del));
+function qsInto(sub){const allQ=qOf(sub.id);Q={};qAllOf(sub.id).forEach(q=>Q[q.n]=q);D={sections:sub.sections,questions:allQ.filter(q=>!q.examOnly&&!q.intro),intros:allQ.filter(q=>q.intro)}}
 let SUB=null,IMGS=null;
 const cap=t=>t[0].toUpperCase()+t.slice(1);
 /* words that change per subject (exam name, question/task) */
@@ -36,7 +38,7 @@ const lab=(k,q)=>((trackOf(q)||{}).labels||{})[k]??(SUB.labels||{})[k]??(SUB.mat
 /* per-track switches: tryFirst = new cards are solved before the answer is shown; code = the answer box is a code editor */
 const trk=(q,k)=>!!((trackOf(q)||{})[k]),newPof=n=>SUB.math||trk(Q[n],'tryFirst')?'recall':'read';
 const NQ=()=>D.questions.length,lOf=id=>qOf(id).filter(q=>!q.examOnly&&!q.intro),hasFull=n=>!!(FULL&&FULL[n]);
-function setSubject(sub){SUB=sub;const allQ=qOf(sub.id);Q={};allQ.forEach(q=>Q[q.n]=q);D={sections:sub.sections,questions:allQ.filter(q=>!q.examOnly&&!q.intro),intros:allQ.filter(q=>q.intro)};FULL=jsonOf('f-'+sub.id)||{};IMGS=null;LS.set('study-subject',sub.id);paintBar()}
+function setSubject(sub){SUB=sub;qsInto(sub);FULL=jsonOf('f-'+sub.id)||{};IMGS=null;LS.set('study-subject',sub.id);paintBar()}
 function paintBar(){const home=view==='home',n=home?'Сите предмети':SUB.name;document.title=n+' · Вежбање';document.getElementById('subn').textContent=n;const d=document.getElementById('subd');d.classList.toggle('hide',home);d.style.background=SUB.color;document.body.classList.toggle('home',home)}
 let D=null,Q={},FULL=null,S=null,T=null,L={q:[],cur:null,shown:false,write:false},view='learn',dbDoc=null,DB=null,where='local',CM=null;
 
@@ -66,7 +68,7 @@ function rot(a){(SUB.tracks||[]).filter(t=>t.rotate).forEach(t=>{const idx=[],g=
 function rollDay(){if(S.day!==today()){S.day=today();S.newDone=0}}
 
 /* ---------- markdown (subset used by the answers) ---------- */
-const imgSrc=f=>{f=f.replace(/\.png$/,'.webp');if(!IMGS)IMGS=jsonOf('i-'+SUB.id)||{};return IMGS[f]||'img/'+f};
+const imgSrc=f=>{f=f.replace(/\.png$/,'.webp');if(!IMGS)IMGS=jsonOf('i-'+SUB.id)||{};return IMGS[f]||edImg(SUB.id,f)||'img/'+f};
 /* math (subjects with "math": true): $…$ and $$…$$ are swapped for placeholders before the markdown runs, so | _ * < inside formulas are safe */
 const MC=new Map();
 function tex(t,disp){const k=(disp?'D':'I')+t;if(!MC.has(k)){let h;try{h=katex.renderToString(t,{displayMode:disp,throwOnError:false,strict:false})}catch(e){h='<code>'+esc(t)+'</code>'}MC.set(k,h)}return MC.get(k)}
@@ -85,7 +87,8 @@ const simHTML=(q,learn)=>{const a=simList(q);return a.length?'<div class="sim"><
 const partsOf=q=>{const out=[];let cur=[];String(q.a).split('\n').forEach(l=>{if(/^#{3,4} \(/.test(l.trim())&&cur.some(x=>/^#{3,4} \(/.test(x.trim()))){out.push(cur.join('\n'));cur=[]}cur.push(l)});out.push(cur.join('\n'));return out};
 const partName=p=>{const m=p.match(/^#{3,4} (\([^)]{1,3}\))/m);return m?m[1]:''};
 const hintHTML=q=>q.h?'<div class="hint">'+[[lab('hT',q),q.h.type],[lab('hR',q),q.h.ref],[lab('hF',q),q.h.f]].filter(x=>x[1]).map(([a,b])=>'<div><b>'+a+'</b><div>'+md(b)+'</div></div>').join('')+'</div>':'';
-const inl0=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
+/* inline: `code` first (nothing inside it is touched), then **bold** and *italic* (a lone * between spaces stays a star) */
+const inl0=s=>esc(s).split(/(`[^`]+`)/).map((p,i)=>i%2?'<code>'+p.slice(1,-1)+'</code>':p.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[\s(„;>])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![*\w])/g,'$1<i>$2</i>')).join('');
 function md0(src){const L=src.split('\n');let h='',i=0;
   while(i<L.length){const l=L[i],s=l.trim();let m;
     if(!s){i++;continue}
@@ -192,7 +195,7 @@ async function flush(){if(saving||!pending||!dbDoc)return;saving=true;pending=fa
   try{await dbDoc.set(JSON.parse(JSON.stringify(S)))}catch(e){if(e&&e.code==='unavailable'){pending=true;saving=false;setTimeout(flush,1500+Math.random()*1500);return}dbDoc=null;where='local';paintStatus()}
   saving=false;if(pending)flush()}
 function saveTest(){try{T?localStorage.setItem(SUB.id+'-test',JSON.stringify(T)):localStorage.removeItem(SUB.id+'-test')}catch(e){}}
-function paintStatus(){$('#status').textContent=where==='db'?'Зачувано на сметката':'Зачувано во прелистувачот';paintHead()}
+function paintStatus(){$('#status').textContent=view==='edit'?'Се чува автоматски':where==='db'?'Зачувано на сметката':'Зачувано во прелистувачот';paintHead()}
 function paintHead(){if(!D)return;const seen=D.questions.filter(q=>S.cards[q.n]&&S.cards[q.n].s!=='new').length,learned=D.questions.filter(q=>S.cards[q.n]&&S.cards[q.n].s==='review').length;let t='Учење',u='';
   if(view==='learn'&&(!S.set.planned||L.plan)){t='Твој план';u='Датум и обем, па почнуваме.'}
   else if(view==='learn'&&CM){t='Учи сè за денес';u='Готови '+cmDone()+' од '+CM.total}
@@ -202,6 +205,7 @@ function paintHead(){if(!D)return;const seen=D.questions.filter(q=>S.cards[q.n]&
   if(view==='sched'){const d=daysTo(S.set.exam);t='План';u=d===null?'Постави датум на '+X.exd+' за распоред по денови':d<0?'Датумот на '+X.exd+' е поминат':''+X.Ex+' '+dLabel(S.set.exam)+' · '+(d===0?'денес':d===1?'утре':'за '+d+' дена')+' · '+NP()+' '+X.its+' во планот'}
   if(view==='stats'){const ms=Object.values(S.log).reduce((a,l)=>a+l.ms,0),dd=Object.values(S.log).filter(l=>l.ms>=6e4||l.n).length;t='Статистика';u='Научени '+learned+' од '+NQ()+' · видени '+seen+' · '+hm(ms)+' учење во '+dd+(dd===1?' ден':' дена')}
   if(view==='home'){t='Сите предмети';u=dLabel(today())}
+  if(view==='edit'){t='Уредување';u='Кликни на текст за да го смениш. Промените се чуваат само во овој прелистувач.'}
   if(view==='set'){t='Поставки';u='Планот, распоредот, тестовите и резервна копија'}
   $('#ttl').textContent=t;$('#sub').textContent=u}
 
@@ -516,7 +520,7 @@ function openIntros(n){if(n&&Q[n]){const q=Q[n];$('#dlgc').innerHTML='<div class
 /* ---------- dashboard: every subject runs through its own scheduler (globals are swapped in, read only, then restored) ---------- */
 let HM=null,HSEL=null;
 function inSub(sub,f){if(sub.id===SUB.id)return f();const k=[SUB,D,Q,S];
-  try{const st=stateOf(sub.id);SUB=sub;const allQ=qOf(sub.id);Q={};allQ.forEach(q=>Q[q.n]=q);D={sections:sub.sections,questions:allQ.filter(q=>!q.examOnly&&!q.intro),intros:allQ.filter(q=>q.intro)};
+  try{const st=stateOf(sub.id);SUB=sub;qsInto(sub);
     S=Object.assign(blank(),st,{set:Object.assign(blank().set,st.set)});S.intros=S.intros||{};S.log=S.log||{};S.tdone=S.tdone||[];S.tests=S.tests||[];
     if(S.set.pick){S.set.pick=S.set.pick.filter(n=>Q[n]&&!Q[n].examOnly&&!Q[n].intro);if(!S.set.pick.length)S.set.pick=null}
     return f()}finally{[SUB,D,Q,S]=k}}
@@ -567,7 +571,7 @@ const cmPick=ls=>cmAlloc(ls.filter(x=>x.ok),budget());
 function startCM(){const ls=cmPick(cmLists()),blocks=[],rr=(key,p)=>{for(let k=0;;k++){let any=false;ls.forEach(x=>{const bs=blockOf(x,ls),part=x[key].slice(k*bs,(k+1)*bs);if(part.length){any=true;const pp=typeof p==='function'?p(x):p;blocks.push({sub:x.id,items:part.map(n=>({n,p:pp}))})}});if(!any)break}};
   rr('rev','recall');rr('nw',x=>x.math?'recall':'read');if(!blocks.length)return;
   const left=new Set(blocks.flatMap(b=>b.items.map(i=>b.sub+':'+i.n)));CM={blocks,left,total:left.size};L={q:[],cur:null,shown:false,write:false};view='learn';nextCard();show('learn');scrollTo(0,0)}
-function cmAdvance(){while(CM.blocks.length){const b=CM.blocks.shift();if(b.sub!==SUB.id)enterSub(SUBS.find(x=>x.id===b.sub));L.q=b.items.filter(i=>{if(Q[i.n])return true;CM.left.delete(b.sub+':'+i.n);return false});if(L.q.length)return}}
+function cmAdvance(){while(CM.blocks.length){const b=CM.blocks.shift();if(b.sub!==SUB.id)enterSub(SUBS.find(x=>x.id===b.sub));L.q=b.items.filter(i=>{if(Q[i.n]&&!Q[i.n]._del)return true;CM.left.delete(b.sub+':'+i.n);return false});if(L.q.length)return}}
 /* a card that must come back: inside this block if there is room, otherwise in the subject's next block */
 function putBack(gap,n){const it={n,p:'recall'};if(CM&&gap>L.q.length){const b=CM.blocks.find(x=>x.sub===SUB.id);if(b)b.items.splice(Math.min(gap-L.q.length,b.items.length),0,it);else CM.blocks.push({sub:SUB.id,items:[it]});return}L.q.splice(Math.min(gap,L.q.length),0,it)}
 function endCM(){if(!CM)return false;CM=null;L={q:[],cur:null,shown:false,write:false};document.body.classList.remove('combo');return true}
@@ -581,8 +585,8 @@ function switchSubject(id,o){o=o||{};const sub=SUBS.find(x=>x.id===id),home=view
   scrollTo(0,0)}
 
 /* ---------- events ---------- */
-function show(v){if(v!=='learn')endCM();const was=view;view=v;document.body.classList.toggle('combo',!!CM);paintBar();if(v!=='test')clearInterval(tick);if(v==='home')renderHome();if(was!==v)drawer(false);if(was!==v)requestAnimationFrame(()=>['#v-'+v,'#ttl','#sub',...(drawerOn()?[]:['#side'])].forEach(q=>{const e=$(q);e.classList.remove('enter');void e.offsetWidth;e.classList.add('enter')}));planSide(v!=='learn');paintHead();document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));VIEWS.forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));if(v==='learn'){if(!L.cur&&!L.q.length)buildLearn();else renderLearn()}if(v==='test')renderTest();if(v==='sched')renderSched();if(v==='stats')renderStats();if(v==='set')renderSet()}
-const VIEWS=['home','learn','test','sched','stats','set'];
+function show(v){if(v!=='learn')endCM();const was=view;view=v;document.body.classList.toggle('combo',!!CM);document.body.classList.toggle('edm',v==='edit');paintBar();if(v!=='test')clearInterval(tick);if(v==='home')renderHome();if(was!==v)drawer(false);if(was!==v)requestAnimationFrame(()=>['#v-'+v,'#ttl','#sub',...(drawerOn()?[]:['#side'])].forEach(q=>{const e=$(q);e.classList.remove('enter');void e.offsetWidth;e.classList.add('enter')}));planSide(v!=='learn');paintStatus();document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));VIEWS.forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));if(v==='learn'){if(!L.cur&&!L.q.length)buildLearn();else renderLearn()}if(v==='test')renderTest();if(v==='sched')renderSched();if(v==='stats')renderStats();if(v==='edit')renderEdit();if(v==='set')renderSet()}
+const VIEWS=['home','learn','test','sched','stats','edit','set'];
 /* phones: progress panel slides in from the right (swipe right-to-left), or sits at the bottom */
 const drawerOn=()=>!!S&&S.set.sideMode!=='bottom'&&S.set.side!==false&&matchMedia('(max-width:860px)').matches;
 function applyDrawer(){document.body.classList.toggle('drw',!!S&&S.set.sideMode!=='bottom');if(!drawerOn())drawer(false)}
@@ -595,7 +599,7 @@ addEventListener('touchmove',e=>{if(!sw)return;const p=e.touches[0],dx=p.clientX
 addEventListener('touchend',()=>{if(!sw)return;const s0=sw;sw=null;if(s0.dir!==1)return;const w=$('#side').offsetWidth,v=Math.abs(s0.dx)/Math.max(1,Date.now()-s0.t);const go=Math.abs(s0.dx)>w*.3||v>.5;drawer(s0.open?!go:go)});
 addEventListener('touchcancel',()=>{if(sw&&sw.dir===1)drawer(sw.open);sw=null});
 addEventListener('resize',()=>{if(!drawerOn())drawer(false)});
-function refresh(){if(view==='home')renderHome();if(view==='sched')renderSched();if(view==='stats')renderStats();if(view==='set')renderSet()}
+function refresh(){if(view==='home')renderHome();if(view==='sched')renderSched();if(view==='stats')renderStats();if(view==='edit')renderEdit();if(view==='set')renderSet()}
 let resetArm=0;
 document.addEventListener('pointerdown',e=>{if(CAL&&!e.target.closest('#cal,.dpb'))calClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#side').classList.contains('open')){drawer(false);e.stopPropagation();return}if(e.key==='Escape'&&CAL){calClose();e.stopPropagation()}},true);
