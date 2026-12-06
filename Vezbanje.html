@@ -228,6 +228,8 @@ dialog::backdrop{background:#0000004d;backdrop-filter:blur(6px)}
 #v-set{max-width:780px}
 .sgh{font-size:13px;font-weight:600;color:var(--mute);letter-spacing:.02em;margin:26px 6px 8px}
 .sgh:first-child{margin-top:0}
+.setsc{margin:0 0 4px}.setsc .note{margin:8px 6px 0}.setsc+.sgh{margin-top:18px}
+@media(max-width:600px){.setsc .seg.ctl{width:100%}.setsc .seg.ctl button{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}}
 .sgrp{background:var(--card);border-radius:18px;padding:0 22px;box-shadow:0 1px 2px var(--sh1),0 12px 32px -12px var(--sh2)}
 .srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 28px;align-items:center;padding:16px 0;border-top:1px solid var(--sep)}
 .srow:first-child{border-top:0}
@@ -3939,7 +3941,7 @@ function syOff(){SY=null;sySave();LS.del(SYB);syErr='';syPaint()}
 const syAgo=t=>{const s=(Date.now()-t)/1e3;return s<60?'сега':s<3600?'пред '+Math.round(s/60)+' мин':s<864e2?'пред '+Math.round(s/3600)+' ч':'пред '+Math.round(s/864e2)+' дена'};
 function syLine(){if(!SY)return'';if(syBusy)return'Се синхронизира…';if(syErr==='offline')return'Без интернет: ќе се спои кога ќе се поврзеш';if(syErr)return'Не успеа: '+syErr;return SY.last?'Синхронизирано '+syAgo(SY.last):'Се поврзува…'}
 function syPaint(){paintStatus();if(syOpen)syRender();const n=$('#synn');if(n)n.textContent=syRowNote()}
-const syRowNote=()=>!WURL?'Уште не е вклучено: сопственикот на проектот треба да го постави Worker-от (worker/README.md).':SY?syLine()+'.':'Ист напредок на телефон и компјутер, без лозинка и без е-пошта.';
+const syRowNote=()=>!WURL?'Уште не е вклучено: сопственикот на проектот треба да го постави Worker-от (worker/README.md).':SY?syLine()+'.':'Сите предмети, исто на телефон и компјутер, без лозинка и без е-пошта.';
 const syRow=()=>srow('Синхронизација меѓу уреди',{id:'synn',t:esc(syRowNote())},WURL?'<button class="b sm" data-syo>'+(SY?'Отвори':'Вклучи')+'</button>':'');
 
 function syQR(text){try{const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let d='';
@@ -4504,8 +4506,10 @@ function renderStats(){const el=$('#v-stats'),f=(el.querySelector('#find')||{}).
 
 /* ---------- settings ---------- */
 function srow(t,n,c,x){return'<div class="srow'+(x||'')+'"><div><h4>'+t+'</h4>'+(n?'<p'+(n.id?' id="'+n.id+'"':'')+'>'+(n.t||n)+'</p>':'')+'</div><div class="rc">'+c+'</div></div>'}
+let setScope='sub'; // which half of settings is shown: this subject, or everything shared by all subjects
 function renderSet(){const el=$('#v-set'),s=S.set,tp=testPlan(),thm=getT()||'',dx=daysTo(s.exam);
-  el.innerHTML='<div class="sgh">План</div><div class="sgrp">'+srow('Вид','Колоквиум или испит: важи само за овој предмет.',etypeHTML('etp2'))+
+  const top='<div class="setsc">'+segHTML('sscope',[['sub',esc(SUB.name)],['all','Општо']],setScope,'Поставки за')+'<p class="note">'+(setScope==='all'?'Важи за сите предмети.':'Важи само за '+esc(SUB.name)+'.')+'</p></div>';
+  const sub='<div class="sgh">План</div><div class="sgrp">'+srow('Вид','Колоквиум или испит: важи само за овој предмет.',etypeHTML('etp2'))+
     srow('Датум на '+X.exd+'',dx===null?'Без датум нема распоред по денови ни задолжителни тестови.':dx<0?'Датумот е поминат.':dx===0?'Денес.':dx===1?'Утре.':'За '+dx+' дена.',dateHTML('sex',s.exam))+
     srow(''+X.Its+' во планот','Со промена на планот се менуваат новите '+X.its+' на ден и тестовите.','<button class="b sm" data-act="plan">'+NP()+' од '+NQ()+' · промени</button>')+'</div>'+
   '<div class="sgh">Распоред</div><div class="sgrp">'+
@@ -4521,19 +4525,26 @@ function renderSet(){const el=$('#v-set'),s=S.set,tp=testPlan(),thm=getT()||'',d
     (finalBP()?srow('Завршен тест','Денот пред '+X.exd+', по шемата „'+esc(finalBP().name)+'“.','<span class="bigv">'+bpN(finalBP())+'<small>'+X.its+' · '+finalBP().min+' мин</small></span>'):
     srow('Завршен тест: '+X.its+'','Денот пред '+X.exd+', од целиот план.',numHTML('snq',s.n||SUB.test.n,1,20,1))+
     srow('Завршен тест: време','Минути. На '+X.exd+': '+SUB.test.n+' '+X.its+' за '+SUB.test.min+' минути.',numHTML('smin',s.min||SUB.test.min,5,240,5)))+'</div>'+
-  '<div class="sgh">Предмети</div><div class="sgrp">'+srow('Предмети и приоритети','Кои предмети ги имаш, колоквиуми или сесија, колку ти е важен секој.','<button class="b sm" data-act="onb">Промени</button>')+
+  '<div class="sgh">Предмет</div><div class="sgrp">'+
     srow('Боја на '+esc(SUB.name),'Точката на предметот. Без црвена, портокалова, жолта и зелена: тие се за нивоата на знаење.',swatchesHTML(SUB.color,'data-scol'),' full')+
-    srow('Нов предмет','Рачно, или со AI од твоите материјали (предавања, збирка, испити).','<button class="b sm" data-wiz>Додај предмет</button>')+
     (SUB.own?srow('Сподели го со сите студенти','Испрати го предметот на GitHub за да го добијат и другите. Сопственикот го прегледува пред да се појави.','<button class="b sm" data-ghown>Сподели</button>'):'')+
     (SUB.own?srow('Избриши го '+esc(SUB.name),'Предметот го додаде ти, па е само во овој прелистувач. Напредокот останува.','<button class="b sm warn" data-owndel>Избриши</button>'):'')+'</div>'+
   '<div class="sgh">Изглед</div><div class="sgrp">'+
-    srow('Тема','',segHTML('sth',[['','Систем'],['light','Светла'],['dark','Темна']],thm,'Тема'))+
     srow('Панел со напредок','Прстен, најслаби '+X.its+' и мрежата со '+X.its+', покрај учењето.',segHTML('sside',[[1,'Прикажи'],[0,'Скриј']],s.side===false?0:1,'Панел со напредок'))+
     srow('Панел на телефон','На екран потесен од 860px: повлечи со прст од десно кон лево за да се појави, или нека стои најдолу под картичката.',segHTML('sdrw',[['swipe','Повлечи од десно'],['bottom','Најдолу']],s.sideMode==='bottom'?'bottom':'swipe','Панел на телефон'))+'</div>'+
-  (()=>{const p=window.PWA?PWA.row():{t:''};return'<div class="sgh">Уреди</div><div class="sgrp">'+syRow()+srow('Апликација на телефон',{id:'pwan',t:p.t},'<span id="pwab">'+(p.b||'')+'</span>')+'</div>'})()+
   '<div class="sgh">Податоци</div><div class="sgrp">'+
-    srow(where==='db'?'Зачувано на сметката':'Зачувано во прелистувачот',where==='db'?'Напредокот се синхронизира меѓу уредите.':'Направи резервна копија ако менуваш уред или прелистувач.','<button class="b sm" data-act="export">Копирај резервна копија</button><button class="b sm" data-act="import">Внеси</button>',' full')+
-    srow('Избриши го целиот напредок','Не може да се врати. Притисни двапати за потврда.','<button class="b sm warn" data-act="reset">Избриши</button>')+'</div><div id="io"></div>'}
+    srow('Резервна копија на '+esc(SUB.name),where==='db'?'Напредокот се синхронизира меѓу уредите.':'Само за овој предмет. Синхронизацијата во „Општо“ ги пренесува сите предмети сама.','<button class="b sm" data-act="export">Копирај резервна копија</button><button class="b sm" data-act="import">Внеси</button>',' full')+
+    srow('Избриши го напредокот по '+esc(SUB.name),'Другите предмети остануваат. Не може да се врати. Притисни двапати за потврда.','<button class="b sm warn" data-act="reset">Избриши</button>')+'</div>';
+  el.innerHTML=top+(setScope==='all'?setAllHTML():sub)+'<div id="io"></div>'}
+// settings shared by every subject: in a subject's Поставки → „Општо“, and from the home screen
+function setAllHTML(){const p=window.PWA?PWA.row():{t:''};
+  return'<div class="sgh">Уреди</div><div class="sgrp">'+syRow()+srow('Апликација на телефон',{id:'pwan',t:p.t},'<span id="pwab">'+(p.b||'')+'</span>')+'</div>'+
+  '<div class="sgh">Предмети</div><div class="sgrp">'+srow('Предмети и приоритети','Кои предмети ги имаш, колоквиуми или сесија, колку ти е важен секој.','<button class="b sm" data-act="onb">Промени</button>')+
+    srow('Нов предмет','Рачно, или со AI од твоите материјали (предавања, збирка, испити).','<button class="b sm" data-wiz>Додај предмет</button>')+'</div>'+
+  '<div class="sgh">Изглед</div><div class="sgrp">'+srow('Тема','',segHTML('sth',[['','Систем'],['light','Светла'],['dark','Темна']],getT()||'','Тема'))+'</div>'}
+document.addEventListener('click',e=>{if(!e.target.closest('[data-gset]'))return;const d=$('#dlg');d.className='gset';
+  $('#dlgc').innerHTML='<div class="meta"><h2 style="margin:0">Поставки</h2><button class="b" style="margin-left:auto" data-act="close">Затвори</button></div><p class="note">Важат за сите предмети. Поставките за еден предмет (план, распоред, тестови) се во Поставки внатре во тој предмет.</p><div id="v-gset">'+setAllHTML()+'</div>';
+  if(!d.open)d.showModal()});
 function paintTiles(){const f=($('#find').value||'').toLowerCase();$('#tilewrap').innerHTML=D.sections.map((s,i)=>{const qs=D.questions.filter(q=>q.s===i&&(!f||(q.n+'. '+(q.t||'')+' '+q.q+' '+q.a).toLowerCase().includes(f)));return qs.length?'<div class="note">'+esc(s)+'</div><div class="tiles">'+qs.map(q=>'<button class="tile" data-open="'+q.n+'"><b class="k-'+kind(q.n)+'">'+q.n+'</b><span>'+qTl(q)+'</span></button>').join('')+'</div>':''}).join('')||'<p class="note">Нема '+X.one+' со тој збор.</p>'}
 function openQ(n){const q=Q[n],c=S.cards[n];$('#dlgc').innerHTML='<div class="meta"><span class="pill">'+KIND[kind(n)]+'</span>'+(c&&c.r?'<span>Повторено '+c.r+'× · последна оценка: '+['Повторно','Тешко','Добро','Лесно'][(c.g[c.g.length-1]||3)-1]+(c.s==='review'?' · следно: '+ivl(c):'')+(c.S?' · меморија сега '+Math.round(retr(c)*100)+'%':'')+'</span>':'<span>Уште не е учено</span>')+'<button class="b" style="margin-left:auto" data-act="close">Затвори</button></div>'+qHead(q,1)+srcHTML(q)+hintHTML(q)+'<div class="ans">'+md(q.a)+'</div>'+simHTML(q,false)+'<div class="btns">'+(hasFull(n)?'<button class="b" data-dfull="'+n+'">'+esc(lab('full',q))+'</button>':'')+(c?'<button class="b warn" data-reset1="'+n+'">Ресетирај ја картичката</button>':'')+'</div><div id="dfb"></div>';$('#dlg').showModal()}
 /* ---------- statistical tables modal (Phi, t, chi2) ---------- */
@@ -4585,7 +4596,7 @@ const homeData=()=>mySubs().map(sub=>inSub(sub,()=>{rollDay();const td=today(),d
     testPlan().forEach(t=>{if(t.date>td&&!isDone(t)){const z=testSize(t);if(z.n)at(t.date).t=z.min}})}
   Object.values(days).forEach(x=>x.min=estMin(x.nw,x.rv)+x.t);
   return{sub,wt:wOf(sub,S),r:readiness(sub,S),d,ex,on,planned:!!S.set.planned,days,log:S.log,kind:exW(sub,S).n}}));
-function renderHome(){if(!$('#onbb'))$('#ttl').insertAdjacentHTML('afterend','<button class="b sm" id="onbb" data-act="onb">Предмети и приоритети</button>');const el=$('#v-home'),td=today(),all=homeData().sort((a,b)=>(a.ex||'9')<(b.ex||'9')?-1:(a.ex||'9')>(b.ex||'9')?1:0),z={nw:0,rv:0,t:0,min:0},dayOf=(h,k)=>h.days[k]||z,sum=(k,f)=>all.reduce((a,h)=>a+dayOf(h,k)[f],0);
+function renderHome(){if(!$('#onbb'))$('#ttl').insertAdjacentHTML('afterend','<span id="onbb"><button class="b sm" data-act="onb">Предмети и приоритети</button> <button class="b sm" data-gset>Поставки</button></span>');const el=$('#v-home'),td=today(),all=homeData().sort((a,b)=>(a.ex||'9')<(b.ex||'9')?-1:(a.ex||'9')>(b.ex||'9')?1:0),z={nw:0,rv:0,t:0,min:0},dayOf=(h,k)=>h.days[k]||z,sum=(k,f)=>all.reduce((a,h)=>a+dayOf(h,k)[f],0);
   if(!HSEL)HSEL=td;if(!HM)HM=[+td.slice(0,4),+td.slice(5,7)-1];
   const nx=all.find(h=>h.ex),dl=d=>d===0?'денес':d===1?'утре':'за '+d+' дена';
   let h='';const stats='<div class="stats"><div class="stat"><div class="big">'+hm(sum(td,'min')*6e4)+'</div>денес вкупно</div><div class="stat"><div class="big">'+(sum(td,'nw')+sum(td,'rv'))+'</div>картички денес</div><div class="stat"><div class="big">'+(nx?dl(nx.d):'–')+'</div>'+(nx?'прв рок · '+esc(nx.sub.name):'нема датуми')+'</div></div>';
@@ -4663,7 +4674,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(t.dataset.dpo){if(CAL&&CAL.id===t.dataset.dpo)return calClose();return calOpen(t.dataset.dpo,t)}
   if(t.dataset.cm){CAL.m+= +t.dataset.cm;if(CAL.m<0){CAL.m=11;CAL.y--}if(CAL.m>11){CAL.m=0;CAL.y++}return calPaint()}
   if(t.dataset.cd!==undefined&&CAL){const id=CAL.id;setDP(id,t.dataset.cd);calClose();const i=$('#'+id);i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));return}
-  if(t.dataset.sg){const g=$('#'+t.dataset.sg);g.dataset.val=t.dataset.sv;g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));const sv=t.dataset.sv;if(t.dataset.sg==='sauto'){S.set.autoNew=sv==='1';L={q:[],cur:null,shown:false,write:false};save();setTimeout(renderSet,300)}if(t.dataset.sg==='sret'){S.set.ret=+sv;save();setTimeout(renderSet,300)}if(/^etp/.test(t.dataset.sg)){S.set.etype=sv;save();setTimeout(()=>view==='learn'?renderLearn():refresh(),300)}if(t.dataset.sg==='rsort'){LS.set('study-sort',sv);setTimeout(renderStats,300)}if(t.dataset.sg==='tkind'){S.set.tmode=sv;save();setTimeout(renderTest,300)}if(t.dataset.sg==='smt'){S.set.mtests=sv==='1';save();setTimeout(renderSet,300)}if(t.dataset.sg==='scap'){S.set.capEx=sv==='1';save();setTimeout(renderSet,300)}if(t.dataset.sg==='sintro'){S.set.intros=sv==='1';L={q:[],cur:null,shown:false,write:false};save();setTimeout(renderSet,300)}if(t.dataset.sg==='sth'){setT(sv||null);applyTheme()}if(t.dataset.sg==='lfoc'){S.set.focus=sv;S.set.fsec=-1;save();setTimeout(buildLearn,250)}if(t.dataset.sg==='smix'){S.set.mixN=+sv;L={q:[],cur:null,shown:false,write:false};save();setTimeout(renderSet,300)}if(t.dataset.sg==='sside'){S.set.side=sv==='1';save();applyDrawer()}if(t.dataset.sg==='sdrw'){S.set.sideMode=sv;save();applyDrawer()}return}
+  if(t.dataset.sg){const g=$('#'+t.dataset.sg);g.dataset.val=t.dataset.sv;g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));const sv=t.dataset.sv;if(t.dataset.sg==='sauto'){S.set.autoNew=sv==='1';L={q:[],cur:null,shown:false,write:false};save();setTimeout(renderSet,300)}if(t.dataset.sg==='sret'){S.set.ret=+sv;save();setTimeout(renderSet,300)}if(/^etp/.test(t.dataset.sg)){S.set.etype=sv;save();setTimeout(()=>view==='learn'?renderLearn():refresh(),300)}if(t.dataset.sg==='rsort'){LS.set('study-sort',sv);setTimeout(renderStats,300)}if(t.dataset.sg==='tkind'){S.set.tmode=sv;save();setTimeout(renderTest,300)}if(t.dataset.sg==='smt'){S.set.mtests=sv==='1';save();setTimeout(renderSet,300)}if(t.dataset.sg==='scap'){S.set.capEx=sv==='1';save();setTimeout(renderSet,300)}if(t.dataset.sg==='sintro'){S.set.intros=sv==='1';L={q:[],cur:null,shown:false,write:false};save();setTimeout(renderSet,300)}if(t.dataset.sg==='sth'){setT(sv||null);applyTheme()}if(t.dataset.sg==='sscope'){setScope=sv;setTimeout(renderSet,250)}if(t.dataset.sg==='lfoc'){S.set.focus=sv;S.set.fsec=-1;save();setTimeout(buildLearn,250)}if(t.dataset.sg==='smix'){S.set.mixN=+sv;L={q:[],cur:null,shown:false,write:false};save();setTimeout(renderSet,300)}if(t.dataset.sg==='sside'){S.set.side=sv==='1';save();applyDrawer()}if(t.dataset.sg==='sdrw'){S.set.sideMode=sv;save();applyDrawer()}return}
   if(t.dataset.step){const i=$('#'+t.dataset.for),st=+t.dataset.step;i.value=Math.min(+i.max,Math.max(+i.min,(+i.value||0)+st));i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));return}
   if(t.dataset.v)return show(t.dataset.v);
   if(t.dataset.mode){const on=t.dataset.mode==='1';if(on===!!S.set.cram)return;t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));setTimeout(()=>{S.set.cram=on;save();buildLearn();const v=$('#v-learn');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter')},280);return}

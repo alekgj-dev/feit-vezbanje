@@ -120,7 +120,7 @@ function syOff(){SY=null;sySave();LS.del(SYB);syErr='';syPaint()}
 const syAgo=t=>{const s=(Date.now()-t)/1e3;return s<60?'сега':s<3600?'пред '+Math.round(s/60)+' мин':s<864e2?'пред '+Math.round(s/3600)+' ч':'пред '+Math.round(s/864e2)+' дена'};
 function syLine(){if(!SY)return'';if(syBusy)return'Се синхронизира…';if(syErr==='offline')return'Без интернет: ќе се спои кога ќе се поврзеш';if(syErr)return'Не успеа: '+syErr;return SY.last?'Синхронизирано '+syAgo(SY.last):'Се поврзува…'}
 function syPaint(){paintStatus();if(syOpen)syRender();const n=$('#synn');if(n)n.textContent=syRowNote()}
-const syRowNote=()=>!WURL?'Уште не е вклучено: сопственикот на проектот треба да го постави Worker-от (worker/README.md).':SY?syLine()+'.':'Ист напредок на телефон и компјутер, без лозинка и без е-пошта.';
+const syRowNote=()=>!WURL?'Уште не е вклучено: сопственикот на проектот треба да го постави Worker-от (worker/README.md).':SY?syLine()+'.':'Сите предмети, исто на телефон и компјутер, без лозинка и без е-пошта.';
 const syRow=()=>srow('Синхронизација меѓу уреди',{id:'synn',t:esc(syRowNote())},WURL?'<button class="b sm" data-syo>'+(SY?'Отвори':'Вклучи')+'</button>':'');
 
 function syQR(text){try{const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let d='';
