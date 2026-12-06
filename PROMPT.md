@@ -128,3 +128,73 @@ Check
 - Print the Задачи queue for a fresh start (sorted by ord ?? n, each intro before the first card with its g) and
   confirm that no problem comes before the intros it needs.
 ```
+
+## Извоз за апликацијата
+
+Овој дел го користи апликацијата: „+ Додај предмет → Со AI“ го спојува чекор 1 погоре со блокот подолу во еден промпт и ги пополнува `{{…}}` со податоците за предметот. Резултатот е `.zip` што се увезува во апликацијата (без репото и без `node build.mjs`). За придонес во репото користи го чекор 2.
+
+```text
+SUBJECT (filled in by the Vezbanje app, do not change)
+{{SUBJECT}}
+
+STEP 0 above: questions 1 and 3 are already answered by the SUBJECT block; ask only 2 and 4.
+After Stage 1 and Stage 2, continue with STAGE 3 without waiting for me.
+
+### STAGE 3 — Export for the Vezbanje app (format v1)
+Turn the work in _Prep/ into ONE file: _Vezbanje/{{ID}}.zip with exactly this layout:
+  subject.json
+  questions/00-voved-koncepti.json, questions/01-….json, …   (one file per section or topic, 5–60 items each)
+  img/…                                                       (only images the questions use)
+  sheet.json                                                  (optional cheat sheet)
+
+subject.json (keep id, name, sections, kol exactly as in SUBJECT):
+  {"fmt":1, "id":"{{ID}}", "name":"…", "sections":[…], "math":true|false, "tex":true|false,
+   "exam":{"n":"испит","d":"испитот"} or {"n":"колоквиум","d":"колоквиумот"},
+   "kol":[[…],[…]]            optional: section indexes per kolokvium,
+   "tracks":[{"id":"teorija","name":"Теорија","sections":[…]},{"id":"zadaci","name":"Задачи","sections":[…],"tryFirst":true,"code":false}]   only if there is both theory and problems; every section in at most one track,
+   "mix":3,
+   "test":{"n":5,"min":90},
+   "blueprints":[{"id":"ispit","name":"Испит","min":120,"final":true,"slots":[{"name":"Задача 1","sections":[2,3],"n":1}]}]   the real exam shape,
+   "exams":[{"id":"jan-2026","name":"Јануари 2026","min":120,"list":[n,n,n]}]   solved past exams, n of their tasks in order}
+
+A question (one JSON object; fields not listed are not allowed):
+  n      unique positive integer, never reused (it is the progress key)
+  s      section index from 0
+  t      optional short title (for long problems)
+  q      full question / problem text (Markdown)
+  a      answer / full solution (Markdown); "> **Честа грешка:** …" for the common mistake
+  k      3–6 self-check items (short strings), at least 1
+  h      optional hint {"type":"recognition cue","ref":"where in the zbirka/АВ","f":"key formula"}
+  type, ref   optional strings
+  src    exact source, e.g. "АВ 3, Зад. 2" or "Испит 25.09.2026, Зад. 1"
+  g      topic tag: a string on an intro, a string or list on a problem (links problems to their intros)
+  intro  true = concept intro shown before the first new card with its g
+  ord    optional number = learning order (topic by topic, simplest АВ first, then ЛВ, then exam tasks)
+  steps  true = the solution has parts "### (а) …", "### (б) …" revealed one at a time
+  pr     "B" = lower priority (default A)
+  sim    2–4 n of similar problems
+  examOnly true = only inside "exams", never in study or random tests
+
+Markdown: paragraphs, **bold**, *italic*, `code`, ``` code blocks, tables with |, lists, "### " headings, > quotes,
+images as a line ![caption](name.webp) with the file in img/ (in q only together with a short title t). Formulas only if math or tex is true: $…$ and $$…$$.
+In JSON every LaTeX backslash is doubled: "\frac{a}{b}". A plain dollar sign in a math subject is "\$".
+
+Short examples:
+  intro:   {"n":1,"s":0,"intro":true,"g":"konvolucija","t":"Конволуција","q":"Конволуција $y[n]=\sum_k x[k]h[n-k]$ …\n\n### Брза проверка (30 секунди)\nПресметај $y[0]$ за …","a":"$y[0]=…$","k":["го преврте h","ги помножи и собра"]}
+  theory:  {"n":20,"s":1,"q":"Што е стабилен систем?","a":"Систем е стабилен ако секој ограничен влез дава ограничен излез (BIBO) …","k":["ограничен влез","ограничен излез","услов за h[n]"],"pr":"A","src":"Предавање 3, сл. 12"}
+  problem: {"n":101,"s":2,"g":["konvolucija"],"ord":10,"t":"АВ 2, Зад. 1","q":"Дадени се …","steps":true,"a":"### (а) …\n…\n### (б) …\n…","k":["…","…","…"],"h":{"type":"конволуција на конечни низи","f":"$y[n]=\sum_k x[k]h[n-k]$"},"src":"АВ 2, Зад. 1","sim":[102,140]}
+
+Build me up before a problem: before writing cards, list what a student must know for the FIRST problem of each
+topic; turn that into 6–12 concept intros (questions/00-voved-koncepti.json), each with a short explanation in the
+professor's notation, the signal that tells you to use it, the most common mistake, then "### Брза проверка (30 секунди)".
+
+Images: webp (or svg), under ~200 KB each, max ~1400 px wide; only diagrams that help.
+
+Check (mandatory, there is no build.mjs here):
+  Write and run a small script (Python or Node) that loads every file and checks: valid JSON; subject.json fields as
+  above; every question has n (unique), s (valid index), q, a, k (non-empty list of strings); sim/exams point to existing
+  n; every intro g is used by some problem; every image referenced exists in img/; every $…$ / $$…$$ formula renders
+  (e.g. with KaTeX or matplotlib mathtext) and no unescaped single backslashes are left in the JSON. Fix every error and
+  re-run until it is clean. Then zip the files (subject.json at the root of the zip) to _Vezbanje/{{ID}}.zip
+  and tell me: number of questions per section, number of images, and anything you could not verify.
+```

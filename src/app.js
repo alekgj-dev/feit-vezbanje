@@ -19,7 +19,8 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 const KIND={new:'Нови',learning:'Во учење',weak:'Слаби',ok:'Добри',strong:'Цврсти'};
 /* ---------- subjects: every subject is data only; progress lives under its own keys (<id>-state, <id>-test) ---------- */
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
-const jsonOf=id=>{const e=document.getElementById(id);return e?JSON.parse(e.textContent):null};
+/* data of built-in subjects is in <script type=application/json>; own subjects (own.js, IndexedDB) are served from OWNJ */
+const jsonOf=id=>{const e=document.getElementById(id);return e?JSON.parse(e.textContent):OWNJ[id]??null};
 /* questions = built-in + the student's edits (edit.js); qAllOf keeps deleted ones (_del) so old progress and tests still find them */
 const SUBS=jsonOf('app-subjects')||[],QC={},QAC={},qAllOf=id=>QAC[id]||(QAC[id]=qAll(id)),qOf=id=>QC[id]||(QC[id]=qAllOf(id).filter(q=>!q._del));
 function qsInto(sub){const allQ=qOf(sub.id);Q={};qAllOf(sub.id).forEach(q=>Q[q.n]=q);D={sections:sub.sections,questions:allQ.filter(q=>!q.examOnly&&!q.intro),intros:allQ.filter(q=>q.intro)}}
@@ -28,7 +29,7 @@ const cap=t=>t[0].toUpperCase()+t.slice(1);
 /* words that change per subject (exam name, question/task) */
 const EXW={'колоквиум':{n:'колоквиум',d:'колоквиумот'},'испит':{n:'испит',d:'испитот'}},exW=(sub,st)=>EXW[((st||{}).set||{}).etype]||sub.exam;
 const X={get ex(){return exW(SUB,S).n},get exd(){return exW(SUB,S).d},get Ex(){return cap(exW(SUB,S).n)},get Exd(){return cap(exW(SUB,S).d)},
-  get one(){return SUB.items.one},get One(){return cap(SUB.items.one)},get its(){return SUB.items.many},get Its(){return cap(SUB.items.many)},
+  get one(){return SUB.items.one},get One(){return cap(SUB.items.one)},get nw(){return SUB.math?'Нова':'Ново'},get its(){return SUB.items.many},get Its(){return cap(SUB.items.many)},
   get def(){return SUB.items.def},get Def(){return cap(SUB.items.def)},get sdef(){return SUB.items.sdef},get each(){return SUB.items.each},get Each(){return cap(SUB.items.each)}};
 const LAB={text:{recall:'Кажи го или напиши го одговорот, па провери. Обиди се со дефиниција + клучни точки + пример.',read:'Прочитај го одговорот внимателно. По неколку други картички ќе те прашам да се присетиш.',readPill:'Ново – прочитај',recallPill:'Присети се',readBtn:'Прочитав (Space)',keys:'клучни точки',keysAsk:'Што се сети? Штиклирај ги клучните точки:',keysHave:'Клучни точки што ги имаш:',full:'Целосен одговор',ans:'Точен одговор',hint:'Помош (тип + формула)',hT:'Тип',hR:'Збирка',hF:'Формула'},
   math:{recall:'Реши на хартија, па провери. Ако не знаеш од каде да почнеш, отвори „Помош“.',read:'Следи го решението чекор по чекор. По неколку други картички ќе ти се врати да го решиш самостојно.',readPill:'Ново – решен пример',recallPill:'Реши',readBtn:'Разгледав (Space)',keys:'чекори',keysAsk:'Кои чекори ги имаше точни? Штиклирај ги:',keysHave:'Чекори што ги имаш:',ans:'Решение'}};
@@ -471,7 +472,10 @@ function renderSet(){const el=$('#v-set'),s=S.set,tp=testPlan(),thm=getT()||'',d
     (finalBP()?srow('Завршен тест','Денот пред '+X.exd+', по шемата „'+esc(finalBP().name)+'“.','<span class="bigv">'+bpN(finalBP())+'<small>'+X.its+' · '+finalBP().min+' мин</small></span>'):
     srow('Завршен тест: '+X.its+'','Денот пред '+X.exd+', од целиот план.',numHTML('snq',s.n||SUB.test.n,1,20,1))+
     srow('Завршен тест: време','Минути. На '+X.exd+': '+SUB.test.n+' '+X.its+' за '+SUB.test.min+' минути.',numHTML('smin',s.min||SUB.test.min,5,240,5)))+'</div>'+
-  '<div class="sgh">Предмети</div><div class="sgrp">'+srow('Предмети и приоритети','Кои предмети ги имаш, колоквиуми или сесија, колку ти е важен секој.','<button class="b sm" data-act="onb">Промени</button>')+'</div>'+
+  '<div class="sgh">Предмети</div><div class="sgrp">'+srow('Предмети и приоритети','Кои предмети ги имаш, колоквиуми или сесија, колку ти е важен секој.','<button class="b sm" data-act="onb">Промени</button>')+
+    srow('Боја на '+esc(SUB.name),'Точката на предметот. Без црвена, портокалова, жолта и зелена: тие се за нивоата на знаење.',swatchesHTML(SUB.color,'data-scol'),' full')+
+    srow('Нов предмет','Рачно, или со AI од твоите материјали (предавања, збирка, испити).','<button class="b sm" data-wiz>Додај предмет</button>')+
+    (SUB.own?srow('Избриши го '+esc(SUB.name),'Предметот го додаде ти, па е само во овој прелистувач. Напредокот останува.','<button class="b sm warn" data-owndel>Избриши</button>'):'')+'</div>'+
   '<div class="sgh">Изглед</div><div class="sgrp">'+
     srow('Тема','',segHTML('sth',[['','Систем'],['light','Светла'],['dark','Темна']],thm,'Тема'))+
     srow('Панел со напредок','Прстен, најслаби '+X.its+' и мрежата со '+X.its+', покрај учењето.',segHTML('sside',[[1,'Прикажи'],[0,'Скриј']],s.side===false?0:1,'Панел со напредок'))+
@@ -705,7 +709,7 @@ function tipShow(e){const t=e.target.closest&&e.target.closest('[data-tip]'),tp=
 document.addEventListener('pointerover',tipShow);document.addEventListener('focusin',tipShow);document.addEventListener('scroll',()=>$('#tip').classList.remove('on'),{passive:true});
 
 /* ---------- start ---------- */
-async function start(hot){
+async function start(hot){await loadOwn();
   if(!SUBS.length){$('#sub').textContent='Нема предмети. Додади папка во subjects и пушти build.mjs.';$('#status').textContent='';return}
   setSubject(SUBS.find(s=>s.id===(hot.sub||LS.get('study-subject')))||SUBS[0]);loadState(hot);
   applyDrawer();paintBox();paintStatus();show(T&&T.phase!=='done'?'test':'home');if(LS.get(MYKEY)===null&&!(T&&T.phase!=='done'))openOnb();

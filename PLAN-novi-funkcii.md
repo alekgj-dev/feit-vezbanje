@@ -75,7 +75,7 @@ The approved mockups are in `docs/mockup/`, one file per screen, prefixed with t
 - Floating dark pill at the bottom center, only when there are changes: „3 изменети · 1 избришано · 1 ново“, „Врати сè“, „Испрати поправки“ (Phase 6). Autosave, „Се чува автоматски“ in the top bar.
 - Storage: an overlay per subject `localStorage['<id>-edits']` = `{ "<n>": {…changed fields} | {"del":true}, "new": [ …questions with n starting at max(n)+1000 ] }`. Applied on top of the built-in questions at load. Deleting only hides (progress kept). If the built-in question changed since the edit, show „Оригиналот е сменет“ on it.
 
-## Phase 4: Own subjects (manual and with AI)
+## Phase 4: Own subjects (manual and with AI) (ГОТОВО, види „Статус“)
 
 - „+ Додај предмет“ opens a wizard. Stepper chips at the top: 1 Основно → 2 Прашања → 3 Провери → 4 Испрати (по желба).
 - Step 1: name, exam type (Испит/Колоквиум), color: 16 swatches in a wrapping row (`#378ADD #1E5BB8 #4FB3E8 #5E5CE6 #7F77DD #A65BC8 #8E3FA8 #B07BAC #D4537E #E066B0 #17A2B8 #0E8A8A #8B6F5A #A0826D #6B7A8F #4A4E69`) plus „+ Своја боја“ (`<input type="color">`). No red/orange/yellow/green (those mean knowledge levels in the ring): if a custom color's hue is in that range, say „Оваа боја личи на нивоата, избери друга“. Suggest a swatch no other chosen subject uses. The color can also be changed later in Поставки for any subject (stored per subject, overrides subject.json), sections (chips + „+ дел“), which sections belong to kol 1 / kol 2, „Има формули“ checkbox. Then two choice cards: „Рачно“ and „Со AI (препорачано)“.
@@ -117,7 +117,7 @@ One Worker in `worker/`, deployed by the owner on their own free Cloudflare acco
 | 2. Помодоро | **готово** (branch `pomodoro`, Claude) |
 | Поправки по 1 и 2, нов „Каде си“ | **готово** (на `main`, Claude) |
 | 3. Уредување | **готово** (branch `faza-3`, Claude) |
-| 4. Свои предмети (рачно и со AI) | не е почната |
+| 4. Свои предмети (рачно и со AI) | **готово** (branch `faza-4`, Claude) |
 | 5. Апликација за телефон | не е почната |
 | 6. Синхронизација и „Испрати на GitHub“ | не е почната |
 
@@ -130,6 +130,14 @@ One Worker in `worker/`, deployed by the owner on their own free Cloudflare acco
 3. **Фаза 4: Свои предмети (рачно и со AI).** „+ Додај предмет“ на првото отворање и во „Предмети и приоритети“ (уште го нема), волшебник во 4 чекори, 16 бои + „Своја боја“ (бојата да може да се смени и за постоечките предмети во Поставки), промпт во апликацијата, увоз на .zip во IndexedDB, `src/validate.js` заеднички за `build.mjs` и увозот. Мокапи: AddSubject, AiGuide.
 4. **Фаза 5: Апликација за телефон.** `manifest.webmanifest`, икони (веќе ја има `src/icon.png`) и service worker за работа без интернет. Да се проверат новите екрани на 375px.
 5. **Фаза 6: Синхронизација и „Испрати на GitHub“.** Cloudflare Worker во `worker/`: код за синхронизација (спојување по картичка, не цел предмет) и PR преку GitHub токен. **Сопственикот** го прави Cloudflare профилот и fine-grained токенот, не AI. Треба да се синхронизираат и: `study-subjects`, `study-budget`, `study-budh`, `S.set.stage`, `study-pomo` (`set` и `days`).
+
+Phase 4 is done (branch `faza-4`). What was built:
+- `src/validate.js` (UMD) has every subject check; `build.mjs` and the in-app .zip import both call `validateSubject()`, so they give the same errors. New checks: `fmt` (only 1), image > 400 KB (warning), image in `q` without a title `t` (warning: it would show as raw text).
+- `vendor/fflate/` (0.8.2, MIT) unzips in the browser. KaTeX is now always bundled, because an own subject may have formulas.
+- `src/own.js`: wizard in 4 steps (Основно → Прашања: рачно или со AI → Провери → Испрати). AI path: the prompt from `PROMPT.md` („## Извоз за апликацијата“, built into `app-prompt`) with `{{SUBJECT}}`/`{{ID}}` filled in, copy or .txt; then drop a .zip or a folder. Errors can be copied for the AI, or fixed in the editor if only warnings.
+- Own subjects live in IndexedDB `vezbanje` / store `subjects` (`{id, meta, qs, full, imgs}`), loaded before the app starts (`loadOwn()`), and `jsonOf()` falls back to them. Delete (Поставки, double press) also removes `<id>-state` and `<id>-edits`.
+- Colors: 16 swatches + „Своја боја“, for every subject in Поставки → „Боја на …“, stored in `localStorage['study-colors']` (Phase 6 should sync it). Red/orange/yellow/green hues are blocked (ring levels).
+- „Испрати“ (share to the repo) calls `window.GH.shareSubject(rec)` when Phase 6 exists; until then the button is hidden.
 
 Phase 3 is done (branch `faza-3`). What was built:
 - Code in `src/edit.js`, inserted by `build.mjs` after `stage.js` (same block scope). Styles: „Уредување“ block in `src/style.css`. Tab `data-v="edit"`, section `#v-edit`.
