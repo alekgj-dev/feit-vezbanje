@@ -59,10 +59,11 @@ const PROMPT = read(path.join(ROOT, 'PROMPT.md')), block = h => { const i = PROM
 const appPrompt = { stage: block('## Чекор 1'), export: block('## Извоз за апликацијата') };
 const ICON = fs.readFileSync(path.join(ROOT, 'src', 'icon.png')).toString('base64');
 const html = '<!DOCTYPE html>\n<html lang="mk">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Вежбање</title>\n' +
-  '<link rel="icon" type="image/png" href="data:image/png;base64,' + ICON + '">\n<link rel="apple-touch-icon" href="data:image/png;base64,' + ICON + '">\n' +
+  '<link rel="icon" type="image/png" href="data:image/png;base64,' + ICON + '">\n<link rel="apple-touch-icon" href="data:image/png;base64,' + fs.readFileSync(path.join(ROOT, 'icons', 'apple-touch-icon.png')).toString('base64') + '">\n' +
+  '<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">\n<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Вежбање">\n' +
   '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">\n' +
   '<style>\n' + kcss + '\n' + src('style.css') + '</style>\n</head>\n<body>\n' + src('body.html') +
   json('app-subjects', subjects.map(x => x.meta)) + json('app-prompt', appPrompt) + subjects.map(x => json('q-' + x.meta.id, x.qs) + json('f-' + x.meta.id, x.full) + json('i-' + x.meta.id, x.imgs)).join('') +
-  kjs + '<script>\n' + read(path.join(ROOT, 'vendor/fflate/fflate.min.js')) + '\n</script>\n<script>\n' + src('validate.js') + '</script>\n<script>\n' + src('app.js').replace(/^\{\r?\n/, () => '{\n' + src('stage.js') + '\n' + src('edit.js') + '\n' + src('own.js') + '\n') + '</script>\n<script>\n' + src('pomodoro.js') + '</script>\n<script>\n' + src('select.js') + '</script>\n</body>\n</html>\n';
+  kjs + '<script>\n' + read(path.join(ROOT, 'vendor/fflate/fflate.min.js')) + '\n</script>\n<script>\n' + src('validate.js') + '</script>\n<script>\n' + src('app.js').replace(/^\{\r?\n/, () => '{\n' + src('stage.js') + '\n' + src('edit.js') + '\n' + src('own.js') + '\n') + '</script>\n<script>\n' + src('pomodoro.js') + '</script>\n<script>\n' + src('select.js') + '</script>\n<script>\n' + src('pwa.js') + '</script>\n</body>\n</html>\n';
 fs.writeFileSync(OUT, html);
 console.log(subjects.map(x => x.meta.name + ': ' + x.qs.length).join('\n') + '\n→ ' + path.basename(OUT) + ' (' + (html.length / 1e6).toFixed(1) + ' MB)');

@@ -480,6 +480,7 @@ function renderSet(){const el=$('#v-set'),s=S.set,tp=testPlan(),thm=getT()||'',d
     srow('Тема','',segHTML('sth',[['','Систем'],['light','Светла'],['dark','Темна']],thm,'Тема'))+
     srow('Панел со напредок','Прстен, најслаби '+X.its+' и мрежата со '+X.its+', покрај учењето.',segHTML('sside',[[1,'Прикажи'],[0,'Скриј']],s.side===false?0:1,'Панел со напредок'))+
     srow('Панел на телефон','На екран потесен од 860px: повлечи со прст од десно кон лево за да се појави, или нека стои најдолу под картичката.',segHTML('sdrw',[['swipe','Повлечи од десно'],['bottom','Најдолу']],s.sideMode==='bottom'?'bottom':'swipe','Панел на телефон'))+'</div>'+
+  (()=>{const p=window.PWA?PWA.row():{t:''};return'<div class="sgh">Апликација</div><div class="sgrp">'+srow('Апликација на телефон',{id:'pwan',t:p.t},'<span id="pwab">'+(p.b||'')+'</span>')+'</div>'})()+
   '<div class="sgh">Податоци</div><div class="sgrp">'+
     srow(where==='db'?'Зачувано на сметката':'Зачувано во прелистувачот',where==='db'?'Напредокот се синхронизира меѓу уредите.':'Направи резервна копија ако менуваш уред или прелистувач.','<button class="b sm" data-act="export">Копирај резервна копија</button><button class="b sm" data-act="import">Внеси</button>',' full')+
     srow('Избриши го целиот напредок','Не може да се врати. Притисни двапати за потврда.','<button class="b sm warn" data-act="reset">Избриши</button>')+'</div><div id="io"></div>'}

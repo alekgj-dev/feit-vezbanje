@@ -89,7 +89,7 @@ The approved mockups are in `docs/mockup/`, one file per screen, prefixed with t
 - Validation: move the checks from `build.mjs` into `src/validate.js`, used by both `build.mjs` and the import.
 - Storage: own subjects (JSON + images) in IndexedDB (localStorage is too small). They appear in the subject list like built-in ones. Unzip with a small vendored library (e.g. fflate) in `vendor/`.
 
-## Phase 5: Phone app
+## Phase 5: Phone app (ГОТОВО, види „Статус“)
 
 - `manifest.webmanifest` + icons + a service worker that caches `Vezbanje.html` and `vendor/` for offline use. Works on GitHub Pages. The downloaded single file keeps working without it.
 - The layout already works on phones; just check the new screens at 375px.
@@ -118,7 +118,7 @@ One Worker in `worker/`, deployed by the owner on their own free Cloudflare acco
 | Поправки по 1 и 2, нов „Каде си“ | **готово** (на `main`, Claude) |
 | 3. Уредување | **готово** (branch `faza-3`, Claude) |
 | 4. Свои предмети (рачно и со AI) | **готово** (branch `faza-4`, Claude) |
-| 5. Апликација за телефон | не е почната |
+| 5. Апликација за телефон | **готово** (branch `faza-5`, Claude) |
 | 6. Синхронизација и „Испрати на GitHub“ | не е почната |
 
 ## Што останува (по ред)
@@ -130,6 +130,13 @@ One Worker in `worker/`, deployed by the owner on their own free Cloudflare acco
 3. **Фаза 4: Свои предмети (рачно и со AI).** „+ Додај предмет“ на првото отворање и во „Предмети и приоритети“ (уште го нема), волшебник во 4 чекори, 16 бои + „Своја боја“ (бојата да може да се смени и за постоечките предмети во Поставки), промпт во апликацијата, увоз на .zip во IndexedDB, `src/validate.js` заеднички за `build.mjs` и увозот. Мокапи: AddSubject, AiGuide.
 4. **Фаза 5: Апликација за телефон.** `manifest.webmanifest`, икони (веќе ја има `src/icon.png`) и service worker за работа без интернет. Да се проверат новите екрани на 375px.
 5. **Фаза 6: Синхронизација и „Испрати на GitHub“.** Cloudflare Worker во `worker/`: код за синхронизација (спојување по картичка, не цел предмет) и PR преку GitHub токен. **Сопственикот** го прави Cloudflare профилот и fine-grained токенот, не AI. Треба да се синхронизираат и: `study-subjects`, `study-budget`, `study-budh`, `S.set.stage`, `study-pomo` (`set` и `days`).
+
+Phase 5 is done (branch `faza-5`). What was built:
+- `manifest.webmanifest`, `icons/` (192, 512, maskable 512, apple-touch 180; redrawn from `src/icon.png` at full size) and `sw.js` at the repo root, so GitHub Pages serves them next to `Vezbanje.html`.
+- `sw.js`: `Vezbanje.html` is network first (a new build shows on the next open, the cache is used only offline); icons and Google Fonts cache first. `vendor/` is not cached: everything in it is already inlined in `Vezbanje.html`. Bump `CACHE` only if the list of files changes.
+- `src/pwa.js` (after `select.js` in the build) adds the manifest link and registers the worker only on http(s). The downloaded file (`file://`) skips both and keeps working as before.
+- Поставки → „Апликација“: „Инсталирај“ when the browser offers it, Safari instructions on iPhone, and a note in the downloaded file that the online version has separate progress.
+- Theme-color metas (light/dark) and the iOS home-screen meta tags are in the `<head>` from `build.mjs`.
 
 Phase 4 is done (branch `faza-4`). What was built:
 - `src/validate.js` (UMD) has every subject check; `build.mjs` and the in-app .zip import both call `validateSubject()`, so they give the same errors. New checks: `fmt` (only 1), image > 400 KB (warning), image in `q` without a title `t` (warning: it would show as raw text).
