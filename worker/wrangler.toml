@@ -9,7 +9,7 @@ REPO = "alekgj-dev/feit-vezbanje"
 [[d1_databases]]
 binding = "DB"
 database_name = "vezbanje"
-database_id = "PASTE-DATABASE-ID-HERE"
+database_id = "2a14a535-eff7-4748-85f4-c67ccbcd1cd9"
 
 # per-IP limit for /sync (free). Remove this block if your plan doesn't offer it; the Worker works without it.
 [[ratelimits]]
