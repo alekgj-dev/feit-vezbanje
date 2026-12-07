@@ -136,9 +136,11 @@
      "n": 1
     },
     {
-     "name": "Задача: CSMA/CD hub или leaky bucket",
+     "name": "Задача: CSMA/CD hub, M/G/1, целуларен или leaky bucket",
      "sections": [
       7,
+      10,
+      11,
       12
      ],
      "n": 1
@@ -181,7 +183,7 @@
    "min": 100,
    "slots": [
     {
-     "name": "Задача: ARQ (S&W / GBN, $t_{out,min}$)",
+     "name": "Задача: ARQ (S&W / GBN, мин. timeout)",
      "sections": [
       6
      ],
@@ -280,7 +282,7 @@
   {
    "id": "ex-2025-05-26-vtor-parcijalen",
    "name": "Втор парцијален 26.05.2025",
-   "min": 90,
+   "min": 100,
    "list": [
     1021,
     1022,
@@ -295,7 +297,7 @@
   {
    "id": "ex-2024-04-05-prv-parcijalen",
    "name": "Прв парцијален 05.04.2024",
-   "min": 90,
+   "min": 100,
    "list": [
     1031,
     1032,
@@ -390,7 +392,7 @@
    ]
   },
   {
-   "id": "mock-mock-prv-parcijalen-1",
+   "id": "mock-prv-parcijalen-1",
    "name": "Пробен прв парцијален 1",
    "min": 90,
    "list": [
@@ -405,7 +407,7 @@
    ]
   },
   {
-   "id": "mock-mock-prv-parcijalen-2",
+   "id": "mock-prv-parcijalen-2",
    "name": "Пробен прв парцијален 2",
    "min": 90,
    "list": [
@@ -420,7 +422,7 @@
    ]
   },
   {
-   "id": "mock-mock-vtor-parcijalen-1",
+   "id": "mock-vtor-parcijalen-1",
    "name": "Пробен втор парцијален 1",
    "min": 90,
    "list": [
@@ -434,7 +436,7 @@
    ]
   },
   {
-   "id": "mock-mock-vtor-parcijalen-2",
+   "id": "mock-vtor-parcijalen-2",
    "name": "Пробен втор парцијален 2",
    "min": 90,
    "list": [
@@ -448,7 +450,7 @@
    ]
   },
   {
-   "id": "mock-mock-ispit-1",
+   "id": "mock-ispit-1",
    "name": "Пробен испит 1",
    "min": 90,
    "list": [
